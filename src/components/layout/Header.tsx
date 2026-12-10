@@ -1,0 +1,156 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Logo } from "@/components/brand/Logo";
+import { useCart } from "@/components/cart/CartProvider";
+import { FREE_SHIPPING_FROM, NAV_LINKS } from "@/lib/constants";
+import { formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+export function Header() {
+  const pathname = usePathname();
+  const { count, openCart } = useCart();
+  const [open, setOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50">
+      <div className="bg-burgundy text-cream">
+        <div className="container-main py-2 text-center text-xs sm:text-sm">
+          <p className="font-medium tracking-wide">
+            ♡ Frete grátis para compras acima de {formatPrice(FREE_SHIPPING_FROM)} ♡
+          </p>
+        </div>
+      </div>
+
+      <div className="border-b border-line/70 bg-cream/92 backdrop-blur-md">
+        <div className="container-main grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:h-[4.5rem] lg:grid-cols-[auto_1fr_auto] lg:gap-4">
+          <button
+            type="button"
+            className="justify-self-start rounded-full p-2 text-burgundy lg:hidden"
+            aria-label="Abrir menu"
+            onClick={() => setOpen(true)}
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          <Logo className="min-w-0 justify-self-center lg:justify-self-start" />
+
+          <nav className="hidden items-center justify-center gap-1 lg:flex">
+            {NAV_LINKS.map((link) => {
+              const active =
+                link.href === "/"
+                  ? pathname === "/"
+                  : pathname.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={cn(
+                    "relative px-3.5 py-2 text-sm font-medium transition-colors duration-300",
+                    "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:rounded-full after:bg-burgundy after:transition-transform after:duration-300",
+                    active
+                      ? "text-burgundy after:scale-x-100"
+                      : "text-ink/75 after:scale-x-0 hover:text-burgundy hover:after:scale-x-100",
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center justify-self-end gap-0.5">
+            <button
+              type="button"
+              aria-label="Buscar"
+              className="rounded-full p-2 text-burgundy transition hover:bg-sand"
+              onClick={() => setSearchOpen((value) => !value)}
+            >
+              <Search className="h-5 w-5" />
+            </button>
+            <Link
+              href="/login"
+              aria-label="Entrar / Minha conta"
+              className="rounded-full p-2 text-burgundy transition hover:bg-sand"
+            >
+              <User className="h-5 w-5" />
+            </Link>
+            <button
+              type="button"
+              aria-label="Carrinho"
+              className="relative rounded-full p-2 text-burgundy transition hover:bg-sand"
+              onClick={openCart}
+            >
+              <ShoppingBag className="h-5 w-5" />
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-burgundy px-1 text-[10px] font-bold text-cream">
+                {count}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {searchOpen ? (
+          <div className="container-main pb-4">
+            <form action="/produtos" className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                name="q"
+                type="search"
+                placeholder="Buscar produtos..."
+                className="w-full rounded-full border border-line bg-white py-3 pl-11 pr-4 text-sm outline-none ring-burgundy/30 placeholder:text-muted focus:ring-2"
+                autoFocus
+              />
+            </form>
+          </div>
+        ) : null}
+      </div>
+
+      {open ? (
+        <div className="fixed inset-0 z-[60] lg:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-ink/40"
+            aria-label="Fechar menu"
+            onClick={() => setOpen(false)}
+          />
+          <aside className="absolute left-0 top-0 flex h-full w-[min(86vw,320px)] flex-col bg-cream p-5 shadow-xl">
+            <div className="mb-6 flex items-center justify-between">
+              <Logo />
+              <button
+                type="button"
+                aria-label="Fechar"
+                className="rounded-full p-2 text-burgundy"
+                onClick={() => setOpen(false)}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex flex-col gap-1">
+              {NAV_LINKS.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setOpen(false)}
+                  className="rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-sand"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              <Link
+                href="/login"
+                onClick={() => setOpen(false)}
+                className="rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-sand"
+              >
+                Entrar / Minha Conta
+              </Link>
+            </nav>
+          </aside>
+        </div>
+      ) : null}
+    </header>
+  );
+}

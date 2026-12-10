@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f7f5f2;
+  --color-cream: #fffcfa;
+  --color-sand: #efeae4;
+  --color-sand-deep: #e4dcd3;
+  --color-blush: #f7f5f2;
+  --color-blush-soft: #f0ebe7;
+  --color-blush-deep: #e6ddd6;
+  --color-rose: #9a5a6c;
+  --color-rose-soft: #c9a0ab;
+  --color-burgundy: #5c2438;
+  --color-burgundy-deep: #3f1827;
+  --color-ink: #2a2224;
+  --color-muted: #6d6467;
+  --color-line: #e2dbd4;
+  --font-script: var(--font-great-vibes), "Great Vibes", cursive;
+  --font-serif: var(--font-great-vibes), "Great Vibes", cursive;
+  --font-sans: var(--font-montserrat), "Montserrat", sans-serif;
+  --shadow-soft: 0 18px 50px rgba(63, 24, 39, 0.12);
+  --shadow-card: 0 12px 32px rgba(63, 24, 39, 0.08);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    min-height: 100dvh;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    min-height: 100dvh;
+    font-family: var(--font-sans), "Montserrat", sans-serif;
+    background-image:
+      radial-gradient(ellipse 70% 45% at 8% -8%, rgba(154, 90, 108, 0.08), transparent 55%),
+      radial-gradient(ellipse 55% 35% at 100% 0%, rgba(228, 220, 211, 0.7), transparent 50%),
+      linear-gradient(180deg, #f7f5f2 0%, #fffcfa 45%, #efeae4 100%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: #5c2438;
+    color: #fffcfa;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-3 outline-burgundy;
+  }
+
+  a {
+    @apply text-inherit no-underline;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-main {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8;
+  }
+
+  .display {
+    font-family: var(--font-script), "Great Vibes", cursive;
+    @apply font-normal tracking-normal text-burgundy;
+  }
+
+  .section-title {
+    font-family: var(--font-script), "Great Vibes", cursive;
+    @apply text-center text-4xl font-normal tracking-normal text-burgundy sm:text-5xl;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-burgundy px-6 py-3 text-sm font-semibold text-cream transition duration-300 hover:bg-burgundy-deep;
+  }
+
+  .btn-whatsapp {
+    @apply inline-flex w-full items-center justify-center gap-2 rounded-full bg-burgundy px-4 py-2.5 text-sm font-semibold text-cream transition duration-300 hover:bg-burgundy-deep;
+  }
+
+  .card-surface {
+    @apply rounded-3xl bg-cream/90 shadow-[var(--shadow-card)] backdrop-blur-sm;
+  }
+
+  .floral-bg {
+    background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c9a0ab' stroke-opacity='0.18' stroke-width='1'%3E%3Cpath d='M60 20c8 12 8 28 0 40-8-12-8-28 0-40zm0 40c12 8 28 8 40 0-12-8-28-8-40 0zm0 0c-8 12-8 28 0 40 8-12 8-28 0-40zm0 0c-12-8-28-8-40 0 12 8 28 8 40 0z'/%3E%3Ccircle cx='60' cy='60' r='4'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
