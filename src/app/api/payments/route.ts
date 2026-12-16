@@ -65,15 +65,6 @@ function mapLocalStatus(mpStatus?: string) {
   return "pending";
 }
 
-function notificationUrl() {
-  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
-  if (!base || base.includes("localhost") || base.includes("127.0.0.1")) {
-    return undefined;
-  }
-  if (!base.startsWith("https://")) return undefined;
-  return `${base}/api/webhooks/mercadopago`;
-}
-
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as PaymentBody;
@@ -189,14 +180,14 @@ export async function POST(request: Request) {
     }
 
     const localOrderId = `biaflor-${Date.now()}`;
-    const hookUrl = notificationUrl();
 
+    // Orders API (/v1/orders) não aceita `notification_url` no body —
+    // webhooks ficam na config do app no Mercado Pago + polling no checkout.
     const orderBody: Record<string, unknown> = {
       type: "online",
       processing_mode: "automatic",
       total_amount: amount,
       external_reference: localOrderId,
-      ...(hookUrl ? { notification_url: hookUrl } : {}),
       payer: {
         email,
         first_name: payerFirstName,
