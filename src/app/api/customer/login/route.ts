@@ -18,6 +18,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Informe e-mail e senha." }, { status: 400 });
     }
 
+    // Admin primeiro: a conta da loja do admin também existe em `customers`,
+    // então não pode cair no fluxo de cliente puro (senão o painel some).
+    const isAdmin = await verifyAdminPassword(email, password);
+    if (isAdmin) {
+      return createAdminStoreLoginResponse(email, password, { redirect: "/conta" });
+    }
+
     const customer = await findCustomerByEmail(email);
     if (customer) {
       const valid = await verifyPassword(password, customer.password_hash);
@@ -38,11 +45,6 @@ export async function POST(request: Request) {
         response.cookies.set(customerCookieOptions(token));
         return response;
       }
-    }
-
-    const isAdmin = await verifyAdminPassword(email, password);
-    if (isAdmin) {
-      return createAdminStoreLoginResponse(email, password, { redirect: "/conta" });
     }
 
     return NextResponse.json({ error: "E-mail ou senha inválidos." }, { status: 401 });
