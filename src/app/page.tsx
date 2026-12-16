@@ -7,15 +7,17 @@ import { Hero } from "@/components/home/Hero";
 import { InstagramFeed } from "@/components/home/InstagramFeed";
 import { TrustBar } from "@/components/home/TrustBar";
 import { StoreShell } from "@/components/layout/StoreShell";
+import { instagramPosts } from "@/data/products";
 import {
   getCollectionProducts,
   getFeaturedProducts,
-  instagramPosts,
-} from "@/data/products";
+} from "@/lib/cms";
 
-export default function HomePage() {
-  const featured = getFeaturedProducts();
-  const collection = getCollectionProducts(8);
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const featured = await getFeaturedProducts(8);
+  const collection = await getCollectionProducts(8);
 
   return (
     <StoreShell>

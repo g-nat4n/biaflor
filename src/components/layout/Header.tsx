@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useCart } from "@/components/cart/CartProvider";
@@ -15,6 +15,33 @@ export function Header() {
   const { count, openCart } = useCart();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [accountHref, setAccountHref] = useState("/login");
+  const [accountLabel, setAccountLabel] = useState("Entrar / Minha Conta");
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch("/api/customer/me");
+        if (!response.ok) return;
+        const data = (await response.json()) as {
+          customer?: { name?: string };
+        };
+        if (cancelled) return;
+        setAccountHref("/conta");
+        setAccountLabel(
+          data.customer?.name
+            ? `Olá, ${data.customer.name.split(" ")[0]}`
+            : "Minha Conta",
+        );
+      } catch {
+        // mantém link de login
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
 
   return (
     <header className="sticky top-0 z-50">
@@ -73,8 +100,9 @@ export function Header() {
               <Search className="h-5 w-5" />
             </button>
             <Link
-              href="/login"
-              aria-label="Entrar / Minha conta"
+              href={accountHref}
+              aria-label={accountLabel}
+              title={accountLabel}
               className="rounded-full p-2 text-burgundy transition hover:bg-sand"
             >
               <User className="h-5 w-5" />
@@ -141,11 +169,11 @@ export function Header() {
                 </Link>
               ))}
               <Link
-                href="/login"
+                href={accountHref}
                 onClick={() => setOpen(false)}
                 className="rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-sand"
               >
-                Entrar / Minha Conta
+                {accountLabel}
               </Link>
             </nav>
           </aside>

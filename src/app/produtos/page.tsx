@@ -1,7 +1,7 @@
 import { StoreShell } from "@/components/layout/StoreShell";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductFilters } from "@/components/product/ProductFilters";
-import { products } from "@/data/products";
+import { listProducts } from "@/lib/cms";
 import { filterProducts } from "@/lib/product-filters";
 
 type SearchParams = Promise<{
@@ -11,6 +11,8 @@ type SearchParams = Promise<{
   ordenar?: string;
   preco?: string;
 }>;
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Produtos",
@@ -23,6 +25,7 @@ export default async function ProductsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const products = await listProducts();
   const filtered = filterProducts(products, params);
 
   return (

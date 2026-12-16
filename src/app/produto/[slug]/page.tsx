@@ -5,18 +5,25 @@ import { ProductDetails } from "@/components/product/ProductDetails";
 import {
   getProductBySlug,
   getRelatedProducts,
-  products,
-} from "@/data/products";
+  listProducts,
+} from "@/lib/cms";
 
 type Params = Promise<{ slug: string }>;
 
-export function generateStaticParams() {
-  return products.map((product) => ({ slug: product.slug }));
+export const dynamic = "force-dynamic";
+
+export async function generateStaticParams() {
+  try {
+    const products = await listProducts();
+    return products.map((product) => ({ slug: product.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
   if (!product) return { title: "Produto" };
   return {
     title: product.name,
@@ -26,10 +33,10 @@ export async function generateMetadata({ params }: { params: Params }) {
 
 export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
-  const related = getRelatedProducts(product.slug, product.category, 8);
+  const related = await getRelatedProducts(product.slug, product.category, 8);
 
   return (
     <StoreShell>

@@ -128,9 +128,20 @@ export function Footer({ className }: { className?: string }) {
       </div>
 
       <div className="border-t border-cream/15">
-        <p className="container-main py-4 text-center text-xs text-cream/65">
-          © {new Date().getFullYear()} Bia Flor Moda Íntima. Todos os direitos reservados. ♡
-        </p>
+        <div className="container-main flex flex-col items-center gap-2 py-4 text-center text-xs text-cream/65 sm:flex-row sm:justify-between sm:text-left">
+          <p>© {new Date().getFullYear()} Bia Flor Moda Íntima. Todos os direitos reservados. ♡</p>
+          <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <Link href="/politica-de-privacidade" className="hover:text-cream">
+              Privacidade
+            </Link>
+            <Link href="/termos-de-uso" className="hover:text-cream">
+              Termos
+            </Link>
+            <Link href="/trocas-e-devolucoes" className="hover:text-cream">
+              Trocas
+            </Link>
+          </p>
+        </div>
       </div>
     </footer>
   );

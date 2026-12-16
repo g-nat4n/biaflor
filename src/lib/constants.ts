@@ -10,6 +10,10 @@ export const WHATSAPP_URL = `https://wa.me/${WHATSAPP_NUMBER}`;
 export const TIKTOK_URL = "https://www.tiktok.com/@biaflor.modaintima";
 export const EMAIL = "contato@biaflor.com.br";
 
+export const STORE_CITY = "Curitiba";
+export const STORE_STATE = "PR";
+export const STORE_CEP = "82820-080";
+
 export const FREE_SHIPPING_FROM = 19900;
 
 export const NAV_LINKS = [
@@ -23,17 +27,26 @@ export const FOOTER_INSTITUTIONAL = [
   { href: "/", label: "Início" },
   { href: "/sobre", label: "Sobre Nós" },
   { href: "/contato", label: "Contato" },
-  { href: "/login", label: "Minha Conta" },
+  { href: "/conta", label: "Minha Conta" },
   { href: "/favoritos", label: "Favoritos" },
   { href: "/carrinho", label: "Carrinho" },
 ] as const;
 
 export const FOOTER_HELP = [
   { href: "/contato", label: "Fale conosco" },
-  { href: "/contato", label: "Trocas e devoluções" },
-  { href: "/contato", label: "Política de privacidade" },
-  { href: "/contato", label: "Formas de pagamento" },
-  { href: "/contato", label: "Guia de tamanhos" },
+  { href: "/trocas-e-devolucoes", label: "Trocas e devoluções" },
+  { href: "/politica-de-privacidade", label: "Política de privacidade" },
+  { href: "/termos-de-uso", label: "Termos de uso" },
+  { href: "/formas-de-pagamento", label: "Formas de pagamento" },
+  { href: "/guia-de-tamanhos", label: "Guia de tamanhos" },
+] as const;
+
+export const LEGAL_NAV = [
+  { href: "/politica-de-privacidade", label: "Privacidade" },
+  { href: "/termos-de-uso", label: "Termos" },
+  { href: "/trocas-e-devolucoes", label: "Trocas" },
+  { href: "/formas-de-pagamento", label: "Pagamento" },
+  { href: "/guia-de-tamanhos", label: "Tamanhos" },
 ] as const;
 
 export function whatsappProductMessage(productName: string, priceLabel: string) {

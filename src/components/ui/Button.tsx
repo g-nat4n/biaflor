@@ -9,6 +9,7 @@ type ButtonProps = {
   external?: boolean;
   onClick?: () => void;
   type?: "button" | "submit";
+  disabled?: boolean;
 };
 
 const variants = {
@@ -26,8 +27,13 @@ export function Button({
   external,
   onClick,
   type = "button",
+  disabled,
 }: ButtonProps) {
-  const classes = cn(variants[variant], className);
+  const classes = cn(
+    variants[variant],
+    disabled && "pointer-events-none opacity-60",
+    className,
+  );
 
   if (href) {
     if (external) {
@@ -46,7 +52,7 @@ export function Button({
   }
 
   return (
-    <button type={type} onClick={onClick} className={classes}>
+    <button type={type} onClick={onClick} className={classes} disabled={disabled}>
       {children}
     </button>
   );

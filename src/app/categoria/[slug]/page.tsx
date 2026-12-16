@@ -3,10 +3,9 @@ import { StoreShell } from "@/components/layout/StoreShell";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductFilters } from "@/components/product/ProductFilters";
 import {
-  categories,
-  getCategoryBySlug,
   getProductsByCategory,
-} from "@/data/products";
+  listCategories,
+} from "@/lib/cms";
 import { filterProducts } from "@/lib/product-filters";
 
 type Params = Promise<{ slug: string }>;
@@ -19,13 +18,19 @@ type SearchParams = Promise<{
 
 export const dynamic = "force-dynamic";
 
-export function generateStaticParams() {
-  return categories.map((category) => ({ slug: category.slug }));
+export async function generateStaticParams() {
+  try {
+    const categories = await listCategories();
+    return categories.map((category) => ({ slug: category.slug }));
+  } catch {
+    return [];
+  }
 }
 
 export async function generateMetadata({ params }: { params: Params }) {
   const { slug } = await params;
-  const category = getCategoryBySlug(slug);
+  const categories = await listCategories();
+  const category = categories.find((item) => item.slug === slug);
   if (!category) return { title: "Categoria" };
   return {
     title: category.name,
@@ -42,10 +47,12 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   const filters = await searchParams;
-  const category = getCategoryBySlug(slug);
+  const categories = await listCategories();
+  const category = categories.find((item) => item.slug === slug);
   if (!category) notFound();
 
-  const items = filterProducts(getProductsByCategory(slug), {
+  const categoryProducts = await getProductsByCategory(slug);
+  const items = filterProducts(categoryProducts, {
     ...filters,
     categoria: slug,
   });

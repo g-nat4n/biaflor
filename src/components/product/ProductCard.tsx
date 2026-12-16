@@ -1,6 +1,11 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { ShoppingBag } from "lucide-react";
+import { ColorSwatches } from "@/components/product/ColorSwatches";
+import { getProductImages } from "@/data/products";
 import type { Product } from "@/types";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -12,6 +17,12 @@ type ProductCardProps = {
 
 export function ProductCard({ product, className }: ProductCardProps) {
   const price = formatPrice(product.priceCents);
+  const [color, setColor] = useState(product.colors?.[0]);
+  const gallery = useMemo(
+    () => getProductImages(product, color),
+    [product, color],
+  );
+  const image = gallery[0] ?? product.images[0];
 
   return (
     <article
@@ -25,7 +36,8 @@ export function ProductCard({ product, className }: ProductCardProps) {
         className="relative block aspect-[4/5] overflow-hidden bg-sand"
       >
         <Image
-          src={product.images[0]}
+          key={image}
+          src={image}
           alt={product.name}
           fill
           sizes="(max-width: 768px) 100vw, 25vw"
@@ -45,7 +57,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
+      <div className="flex flex-1 flex-col gap-3 p-4 sm:gap-4 sm:p-5">
         <div className="space-y-1.5">
           <Link href={`/produto/${product.slug}`}>
             <h3 className="text-[15px] font-semibold leading-snug text-ink transition duration-300 group-hover:text-burgundy">
@@ -61,6 +73,21 @@ export function ProductCard({ product, className }: ProductCardProps) {
             ) : null}
           </div>
         </div>
+
+        {product.colors?.length ? (
+          <div className="space-y-1.5">
+            <ColorSwatches
+              colors={product.colors}
+              value={color}
+              hexByColor={product.colorHexes}
+              size="sm"
+              onChange={setColor}
+            />
+            {color ? (
+              <p className="text-[11px] text-muted">{color}</p>
+            ) : null}
+          </div>
+        ) : null}
 
         <Link
           href={`/produto/${product.slug}`}

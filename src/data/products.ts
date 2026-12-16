@@ -6,30 +6,35 @@ export const categories: Category[] = [
     name: "Conjuntos",
     description: "Combinações delicadas pensadas para valorizar cada curva.",
     icon: "set",
+    image: "/instagram/post-1.jpg",
   },
   {
     slug: "sutias",
     name: "Sutiãs",
     description: "Conforto e sustentação com acabamento sofisticado.",
     icon: "bra",
+    image: "/instagram/post-6.jpg",
   },
   {
     slug: "calcinhas",
     name: "Calcinhas",
     description: "Modelagens leves, macias e com toque especial.",
     icon: "panty",
+    image: "/instagram/post-3.jpg",
   },
   {
     slug: "pijamas",
     name: "Pijamas",
     description: "Noites aconchegantes com charme e maciez.",
     icon: "pajama",
+    image: "/instagram/post-4.jpg",
   },
   {
     slug: "presentes",
     name: "Presentes",
     description: "Kits prontos para presentear com carinho.",
     icon: "gift",
+    image: "/instagram/post-5.jpg",
   },
 ];
 
@@ -44,11 +49,13 @@ export const products: Product[] = [
     category: "conjuntos",
     badge: "Mais Vendido",
     featured: true,
-    images: [
-      "/instagram/post-1.jpg",
-      "/instagram/post-6.jpg",
-    ],
+    images: ["/instagram/post-1.jpg", "/instagram/post-6.jpg"],
     colors: ["Rosa", "Preto", "Branco"],
+    colorImages: {
+      Rosa: ["/instagram/post-1.jpg", "/instagram/post-5.jpg"],
+      Preto: ["/instagram/post-6.jpg", "/instagram/post-3.jpg"],
+      Branco: ["/instagram/post-7.jpg", "/instagram/post-2.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -61,11 +68,13 @@ export const products: Product[] = [
     category: "sutias",
     badge: "Novidade",
     featured: true,
-    images: [
-      "/instagram/post-2.jpg",
-      "/instagram/post-7.jpg",
-    ],
+    images: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
     colors: ["Nude", "Rosa", "Preto"],
+    colorImages: {
+      Nude: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
+      Rosa: ["/instagram/post-1.jpg", "/instagram/post-5.jpg"],
+      Preto: ["/instagram/post-6.jpg", "/instagram/post-8.jpg"],
+    },
     sizes: ["P", "M", "G", "GG"],
   },
   {
@@ -78,11 +87,13 @@ export const products: Product[] = [
     category: "calcinhas",
     badge: "Mais Vendido",
     featured: true,
-    images: [
-      "/instagram/post-3.jpg",
-      "/instagram/post-8.jpg",
-    ],
+    images: ["/instagram/post-3.jpg", "/instagram/post-8.jpg"],
     colors: ["Preto", "Vermelho", "Nude"],
+    colorImages: {
+      Preto: ["/instagram/post-3.jpg", "/instagram/post-8.jpg"],
+      Vermelho: ["/instagram/post-9.jpg", "/instagram/post-6.jpg"],
+      Nude: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -95,11 +106,13 @@ export const products: Product[] = [
     category: "pijamas",
     badge: "Novidade",
     featured: true,
-    images: [
-      "/instagram/post-4.jpg",
-      "/instagram/post-9.jpg",
-    ],
+    images: ["/instagram/post-4.jpg", "/instagram/post-9.jpg"],
     colors: ["Rosa Claro", "Lilás", "Off-white"],
+    colorImages: {
+      "Rosa Claro": ["/instagram/post-4.jpg", "/instagram/post-1.jpg"],
+      Lilás: ["/instagram/post-9.jpg", "/instagram/post-5.jpg"],
+      "Off-white": ["/instagram/post-7.jpg", "/instagram/post-2.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -113,11 +126,12 @@ export const products: Product[] = [
     category: "conjuntos",
     badge: "Promoção",
     featured: true,
-    images: [
-      "/instagram/post-5.jpg",
-      "/instagram/post-10.jpg",
-    ],
+    images: ["/instagram/post-5.jpg", "/instagram/post-10.jpg"],
     colors: ["Champagne", "Vinho"],
+    colorImages: {
+      Champagne: ["/instagram/post-5.jpg", "/instagram/post-10.jpg"],
+      Vinho: ["/instagram/post-9.jpg", "/instagram/post-6.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -129,11 +143,12 @@ export const products: Product[] = [
     priceCents: 5490,
     category: "sutias",
     featured: true,
-    images: [
-      "/instagram/post-6.jpg",
-      "/instagram/post-11.jpg",
-    ],
+    images: ["/instagram/post-6.jpg", "/instagram/post-11.jpg"],
     colors: ["Rosa Antigo", "Preto"],
+    colorImages: {
+      "Rosa Antigo": ["/instagram/post-6.jpg", "/instagram/post-1.jpg"],
+      Preto: ["/instagram/post-11.jpg", "/instagram/post-3.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -146,11 +161,12 @@ export const products: Product[] = [
     category: "presentes",
     badge: "Novidade",
     featured: true,
-    images: [
-      "/instagram/post-7.jpg",
-      "/instagram/post-1.jpg",
-    ],
+    images: ["/instagram/post-7.jpg", "/instagram/post-1.jpg"],
     colors: ["Rosa", "Neutro"],
+    colorImages: {
+      Rosa: ["/instagram/post-7.jpg", "/instagram/post-1.jpg"],
+      Neutro: ["/instagram/post-2.jpg", "/instagram/post-10.jpg"],
+    },
     sizes: ["Único"],
   },
   {
@@ -162,11 +178,13 @@ export const products: Product[] = [
     priceCents: 3490,
     category: "calcinhas",
     featured: true,
-    images: [
-      "/instagram/post-8.jpg",
-      "/instagram/post-2.jpg",
-    ],
+    images: ["/instagram/post-8.jpg", "/instagram/post-2.jpg"],
     colors: ["Nude", "Preto", "Rosa"],
+    colorImages: {
+      Nude: ["/instagram/post-8.jpg", "/instagram/post-2.jpg"],
+      Preto: ["/instagram/post-3.jpg", "/instagram/post-11.jpg"],
+      Rosa: ["/instagram/post-1.jpg", "/instagram/post-5.jpg"],
+    },
     sizes: ["P", "M", "G", "GG"],
   },
   {
@@ -179,11 +197,12 @@ export const products: Product[] = [
     category: "conjuntos",
     badge: "Novidade",
     featured: true,
-    images: [
-      "/instagram/post-9.jpg",
-      "/instagram/post-3.jpg",
-    ],
+    images: ["/instagram/post-9.jpg", "/instagram/post-3.jpg"],
     colors: ["Bordô", "Preto"],
+    colorImages: {
+      Bordô: ["/instagram/post-9.jpg", "/instagram/post-6.jpg"],
+      Preto: ["/instagram/post-3.jpg", "/instagram/post-8.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -196,11 +215,13 @@ export const products: Product[] = [
     category: "sutias",
     badge: "Mais Vendido",
     featured: true,
-    images: [
-      "/instagram/post-10.jpg",
-      "/instagram/post-4.jpg",
-    ],
+    images: ["/instagram/post-10.jpg", "/instagram/post-4.jpg"],
     colors: ["Preto", "Nude", "Branco"],
+    colorImages: {
+      Preto: ["/instagram/post-10.jpg", "/instagram/post-3.jpg"],
+      Nude: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
+      Branco: ["/instagram/post-4.jpg", "/instagram/post-5.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -212,11 +233,13 @@ export const products: Product[] = [
     priceCents: 2790,
     category: "calcinhas",
     featured: true,
-    images: [
-      "/instagram/post-11.jpg",
-      "/instagram/post-5.jpg",
-    ],
+    images: ["/instagram/post-11.jpg", "/instagram/post-5.jpg"],
     colors: ["Rosa", "Preto", "Branco"],
+    colorImages: {
+      Rosa: ["/instagram/post-11.jpg", "/instagram/post-5.jpg"],
+      Preto: ["/instagram/post-3.jpg", "/instagram/post-8.jpg"],
+      Branco: ["/instagram/post-7.jpg", "/instagram/post-2.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -229,11 +252,12 @@ export const products: Product[] = [
     category: "pijamas",
     badge: "Novidade",
     featured: true,
-    images: [
-      "/instagram/post-1.jpg",
-      "/instagram/post-6.jpg",
-    ],
+    images: ["/instagram/post-1.jpg", "/instagram/post-6.jpg"],
     colors: ["Rosa Claro", "Branco"],
+    colorImages: {
+      "Rosa Claro": ["/instagram/post-1.jpg", "/instagram/post-4.jpg"],
+      Branco: ["/instagram/post-7.jpg", "/instagram/post-2.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -247,11 +271,12 @@ export const products: Product[] = [
     category: "presentes",
     badge: "Promoção",
     featured: true,
-    images: [
-      "/instagram/post-2.jpg",
-      "/instagram/post-7.jpg",
-    ],
+    images: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
     colors: ["Champagne", "Branco"],
+    colorImages: {
+      Champagne: ["/instagram/post-2.jpg", "/instagram/post-5.jpg"],
+      Branco: ["/instagram/post-7.jpg", "/instagram/post-4.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -263,11 +288,13 @@ export const products: Product[] = [
     priceCents: 6490,
     category: "conjuntos",
     featured: true,
-    images: [
-      "/instagram/post-3.jpg",
-      "/instagram/post-8.jpg",
-    ],
+    images: ["/instagram/post-3.jpg", "/instagram/post-8.jpg"],
     colors: ["Nude", "Preto", "Branco"],
+    colorImages: {
+      Nude: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
+      Preto: ["/instagram/post-3.jpg", "/instagram/post-8.jpg"],
+      Branco: ["/instagram/post-4.jpg", "/instagram/post-10.jpg"],
+    },
     sizes: ["P", "M", "G", "GG"],
   },
   {
@@ -280,11 +307,13 @@ export const products: Product[] = [
     category: "sutias",
     badge: "Mais Vendido",
     featured: true,
-    images: [
-      "/instagram/post-4.jpg",
-      "/instagram/post-9.jpg",
-    ],
+    images: ["/instagram/post-4.jpg", "/instagram/post-9.jpg"],
     colors: ["Preto", "Nude", "Rosa"],
+    colorImages: {
+      Preto: ["/instagram/post-9.jpg", "/instagram/post-3.jpg"],
+      Nude: ["/instagram/post-2.jpg", "/instagram/post-7.jpg"],
+      Rosa: ["/instagram/post-1.jpg", "/instagram/post-5.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
   {
@@ -297,14 +326,22 @@ export const products: Product[] = [
     category: "pijamas",
     badge: "Novidade",
     featured: true,
-    images: [
-      "/instagram/post-5.jpg",
-      "/instagram/post-10.jpg",
-    ],
+    images: ["/instagram/post-5.jpg", "/instagram/post-10.jpg"],
     colors: ["Champagne", "Rosa Antigo"],
+    colorImages: {
+      Champagne: ["/instagram/post-5.jpg", "/instagram/post-10.jpg"],
+      "Rosa Antigo": ["/instagram/post-1.jpg", "/instagram/post-6.jpg"],
+    },
     sizes: ["P", "M", "G"],
   },
 ];
+
+export function getProductImages(product: Product, color?: string) {
+  if (color && product.colorImages?.[color]?.length) {
+    return product.colorImages[color];
+  }
+  return product.images;
+}
 
 export const instagramPosts = [
   "/instagram/post-1.jpg",

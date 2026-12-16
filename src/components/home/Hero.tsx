@@ -200,7 +200,7 @@ export function Hero() {
           </button>
         </div>
 
-        <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-cream/25 bg-burgundy/35 px-3.5 py-2.5 backdrop-blur-md lg:bottom-5 lg:left-[22%] lg:translate-x-0 lg:border-burgundy/15 lg:bg-cream/90 lg:shadow-[var(--shadow-card)]">
+        <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-cream/25 bg-burgundy/35 px-3.5 py-2.5 backdrop-blur-md lg:bottom-5 lg:border-burgundy/15 lg:bg-cream/90 lg:shadow-[var(--shadow-card)]">
           {slides.map((item, dotIndex) => (
             <button
               key={item.id}

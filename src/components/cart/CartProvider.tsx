@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -45,25 +46,129 @@ function sameLine(a: CartItem, productId: string, size?: string, color?: string)
   return a.productId === productId && a.size === size && a.color === color;
 }
 
+function isCartItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== "object") return false;
+  const item = value as CartItem;
+  return (
+    typeof item.productId === "string" &&
+    typeof item.name === "string" &&
+    typeof item.priceCents === "number" &&
+    typeof item.quantity === "number"
+  );
+}
+
+function mergeCarts(local: CartItem[], remote: CartItem[]) {
+  const merged = [...remote];
+  for (const line of local) {
+    const index = merged.findIndex((item) =>
+      sameLine(item, line.productId, line.size, line.color),
+    );
+    if (index >= 0) {
+      merged[index] = {
+        ...merged[index],
+        ...line,
+        quantity: Math.max(merged[index].quantity, line.quantity),
+      };
+    } else {
+      merged.push(line);
+    }
+  }
+  return merged;
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const skipNextSave = useRef(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setItems(JSON.parse(raw) as CartItem[]);
-    } catch {
-      // ignore
-    }
-    setReady(true);
+    let cancelled = false;
+
+    const hydrate = async () => {
+      let localItems: CartItem[] = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            localItems = parsed.filter(isCartItem);
+          }
+        }
+      } catch {
+        // ignore
+      }
+
+      let nextItems = localItems;
+      let nextCustomerId: string | null = null;
+
+      try {
+        const me = await fetch("/api/customer/me");
+        if (me.ok) {
+          const meData = (await me.json()) as { customer?: { id?: string } };
+          nextCustomerId = meData.customer?.id ?? null;
+          if (nextCustomerId) {
+            const cartResponse = await fetch("/api/customer/cart");
+            if (cartResponse.ok) {
+              const cartData = (await cartResponse.json()) as { items?: unknown };
+              const remoteItems = Array.isArray(cartData.items)
+                ? cartData.items.filter(isCartItem)
+                : [];
+              nextItems = mergeCarts(localItems, remoteItems);
+              skipNextSave.current = true;
+              await fetch("/api/customer/cart", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ items: nextItems }),
+              });
+            }
+          }
+        }
+      } catch {
+        // mantém carrinho local
+      }
+
+      if (cancelled) return;
+      setCustomerId(nextCustomerId);
+      setItems(nextItems);
+      setReady(true);
+    };
+
+    void hydrate();
+    const onAuth = () => {
+      void hydrate();
+    };
+    window.addEventListener("biaflor:auth", onAuth);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("biaflor:auth", onAuth);
+    };
   }, []);
 
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items, ready]);
+
+    if (!customerId) return;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      void fetch("/api/customer/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      }).catch(() => {
+        // ignore sync errors
+      });
+    }, 400);
+
+    return () => window.clearTimeout(timer);
+  }, [items, ready, customerId]);
 
   const addItem = useCallback(
     (item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
