@@ -541,10 +541,10 @@ async function decrementProductStock(
   const qty = Math.max(0, Math.floor(options.quantity));
   if (qty <= 0) return;
 
-  let variantStock: VariantStock | undefined = product.variantStock
+  const variantStock: VariantStock | undefined = product.variantStock
     ? structuredClone(product.variantStock)
     : undefined;
-  let colorStock = product.colorStock
+  const colorStock = product.colorStock
     ? structuredClone(product.colorStock)
     : undefined;
   let stock = Number(product.stock) || 0;
