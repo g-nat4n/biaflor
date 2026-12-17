@@ -34,7 +34,8 @@ export function Header() {
 
   const closeCategories = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setCategoriesOpen(false), 140);
+    // Delay maior pra dar tempo de ir até o menu
+    closeTimer.current = window.setTimeout(() => setCategoriesOpen(false), 380);
   };
 
   useEffect(() => {
@@ -108,25 +109,40 @@ export function Header() {
 
               if (link.label === "Categorias") {
                 return (
-                  <Link
+                  <div
                     key={link.href}
-                    href={link.href}
-                    aria-expanded={categoriesOpen}
-                    aria-haspopup="true"
-                    className={cn(
-                      "relative px-3.5 py-2 text-sm font-medium transition-colors duration-300",
-                      "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:bg-ink after:transition-transform after:duration-300",
-                      active || categoriesOpen
-                        ? "font-semibold text-ink after:scale-x-100"
-                        : "text-ink/75 after:scale-x-0 hover:text-ink hover:after:scale-x-100",
-                    )}
+                    className="relative"
                     onMouseEnter={openCategories}
                     onMouseLeave={closeCategories}
-                    onFocus={openCategories}
-                    onBlur={closeCategories}
                   >
-                    {link.label}
-                  </Link>
+                    <Link
+                      href={link.href}
+                      aria-expanded={categoriesOpen}
+                      aria-haspopup="true"
+                      className={cn(
+                        "relative inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-300",
+                        "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:rounded-full after:bg-burgundy after:transition-transform after:duration-300",
+                        active || categoriesOpen
+                          ? "text-burgundy after:scale-x-100"
+                          : "text-ink/75 after:scale-x-0 hover:text-burgundy hover:after:scale-x-100",
+                      )}
+                      onFocus={openCategories}
+                    >
+                      {link.label}
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition duration-300",
+                          categoriesOpen && "rotate-180",
+                        )}
+                      />
+                    </Link>
+                    <CategoriesHoverMenu
+                      open={categoriesOpen}
+                      onNavigate={() => setCategoriesOpen(false)}
+                      onMouseEnter={openCategories}
+                      onMouseLeave={closeCategories}
+                    />
+                  </div>
                 );
               }
 
@@ -136,12 +152,11 @@ export function Header() {
                   href={link.href}
                   className={cn(
                     "relative px-3.5 py-2 text-sm font-medium transition-colors duration-300",
-                    "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:bg-ink after:transition-transform after:duration-300",
+                    "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:rounded-full after:bg-burgundy after:transition-transform after:duration-300",
                     active
-                      ? "font-semibold text-ink after:scale-x-100"
-                      : "text-ink/75 after:scale-x-0 hover:text-ink hover:after:scale-x-100",
+                      ? "text-burgundy after:scale-x-100"
+                      : "text-ink/75 after:scale-x-0 hover:text-burgundy hover:after:scale-x-100",
                   )}
-                  onMouseEnter={() => setCategoriesOpen(false)}
                 >
                   {link.label}
                 </Link>
@@ -209,23 +224,7 @@ export function Header() {
             </form>
           </div>
         ) : null}
-
-        <CategoriesHoverMenu
-          open={categoriesOpen}
-          onNavigate={() => setCategoriesOpen(false)}
-          onMouseEnter={openCategories}
-          onMouseLeave={closeCategories}
-        />
       </div>
-
-      {categoriesOpen ? (
-        <button
-          type="button"
-          aria-label="Fechar categorias"
-          className="fixed inset-0 z-40 hidden bg-ink/20 lg:block"
-          onClick={() => setCategoriesOpen(false)}
-        />
-      ) : null}
 
       {open ? (
         <div className="fixed inset-0 z-[60] lg:hidden">
@@ -260,7 +259,7 @@ export function Header() {
                         Categorias
                         <ChevronDown
                           className={cn(
-                            "h-4 w-4 transition",
+                            "h-4 w-4 transition duration-300",
                             mobileCategoriesOpen && "rotate-180",
                           )}
                         />
