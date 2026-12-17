@@ -35,7 +35,7 @@ export function Header() {
   const closeCategories = () => {
     if (closeTimer.current) window.clearTimeout(closeTimer.current);
     // Delay maior pra dar tempo de ir até o menu
-    closeTimer.current = window.setTimeout(() => setCategoriesOpen(false), 380);
+    closeTimer.current = window.setTimeout(() => setCategoriesOpen(false), 800);
   };
 
   useEffect(() => {
@@ -131,7 +131,7 @@ export function Header() {
                       {link.label}
                       <ChevronDown
                         className={cn(
-                          "h-3.5 w-3.5 transition duration-300",
+                          "h-3.5 w-3.5 shrink-0 transition-transform duration-300 ease-out",
                           categoriesOpen && "rotate-180",
                         )}
                       />

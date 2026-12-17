@@ -54,7 +54,7 @@ export function CategoriesHoverMenu({
   return (
     <div
       className={cn(
-        "absolute left-1/2 top-full z-50 w-[min(92vw,22rem)] -translate-x-1/2 pt-3 transition duration-200",
+        "absolute left-1/2 top-full z-50 w-[min(92vw,22rem)] -translate-x-1/2 pt-2 transition duration-200",
         open
           ? "pointer-events-auto translate-y-0 opacity-100"
           : "pointer-events-none -translate-y-1 opacity-0",
@@ -62,6 +62,8 @@ export function CategoriesHoverMenu({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
+      {/* área invisível pra não perder o hover ao descer o mouse */}
+      <div className="absolute inset-x-0 top-0 h-3" />
       <div className="rounded-[1.25rem] border border-line/80 bg-cream p-4 shadow-[0_16px_40px_rgba(63,24,39,0.12)]">
         <nav aria-label="Categorias" className="grid gap-4 sm:grid-cols-2">
           <div>
