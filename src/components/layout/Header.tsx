@@ -3,11 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useCart } from "@/components/cart/CartProvider";
 import { useFavorites } from "@/components/favorites/FavoritesProvider";
-import { CategoryFloatingNav } from "@/components/layout/CategoryFloatingNav";
+import {
+  CategoriesHoverMenu,
+  CategoriesMobileList,
+} from "@/components/layout/CategoryFloatingNav";
 import { FREE_SHIPPING_FROM, NAV_LINKS } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -18,8 +21,15 @@ export function Header() {
   const { count: favoritesCount } = useFavorites();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [accountHref, setAccountHref] = useState("/login");
   const [accountLabel, setAccountLabel] = useState("Entrar / Minha Conta");
+
+  useEffect(() => {
+    setCategoriesOpen(false);
+    setMobileCategoriesOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     let cancelled = false;
@@ -69,12 +79,53 @@ export function Header() {
 
           <Logo className="min-w-0 justify-self-center lg:justify-self-start" />
 
-          <nav className="hidden items-center justify-center gap-1 lg:flex">
+          <nav className="relative hidden items-center justify-center gap-1 lg:flex">
             {NAV_LINKS.map((link) => {
               const active =
                 link.href === "/"
                   ? pathname === "/"
-                  : pathname.startsWith(link.href);
+                  : link.href === "/produtos"
+                    ? pathname.startsWith("/produtos") ||
+                      pathname.startsWith("/categoria/")
+                    : pathname.startsWith(link.href);
+
+              if (link.label === "Categorias") {
+                return (
+                  <div
+                    key={link.href}
+                    className="relative"
+                    onMouseEnter={() => setCategoriesOpen(true)}
+                    onMouseLeave={() => setCategoriesOpen(false)}
+                  >
+                    <Link
+                      href={link.href}
+                      aria-expanded={categoriesOpen}
+                      aria-haspopup="true"
+                      className={cn(
+                        "relative inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-300",
+                        "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:rounded-full after:bg-burgundy after:transition-transform after:duration-300",
+                        active || categoriesOpen
+                          ? "text-burgundy after:scale-x-100"
+                          : "text-ink/75 after:scale-x-0 hover:text-burgundy hover:after:scale-x-100",
+                      )}
+                      onFocus={() => setCategoriesOpen(true)}
+                    >
+                      {link.label}
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition",
+                          categoriesOpen && "rotate-180",
+                        )}
+                      />
+                    </Link>
+                    <CategoriesHoverMenu
+                      open={categoriesOpen}
+                      onNavigate={() => setCategoriesOpen(false)}
+                    />
+                  </div>
+                );
+              }
+
               return (
                 <Link
                   key={link.href}
@@ -155,8 +206,6 @@ export function Header() {
         ) : null}
       </div>
 
-      <CategoryFloatingNav />
-
       {open ? (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <button
@@ -178,16 +227,41 @@ export function Header() {
               </button>
             </div>
             <nav className="flex flex-col gap-1">
-              {NAV_LINKS.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  className="rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-sand"
-                >
-                  {link.label}
-                </Link>
-              ))}
+              {NAV_LINKS.map((link) => {
+                if (link.label === "Categorias") {
+                  return (
+                    <div key={link.href} className="space-y-1">
+                      <button
+                        type="button"
+                        onClick={() => setMobileCategoriesOpen((value) => !value)}
+                        className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-base font-medium text-ink hover:bg-sand"
+                      >
+                        Categorias
+                        <ChevronDown
+                          className={cn(
+                            "h-4 w-4 transition",
+                            mobileCategoriesOpen && "rotate-180",
+                          )}
+                        />
+                      </button>
+                      {mobileCategoriesOpen ? (
+                        <CategoriesMobileList onNavigate={() => setOpen(false)} />
+                      ) : null}
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className="rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-sand"
+                  >
+                    {link.label}
+                  </Link>
+                );
+              })}
               <Link
                 href="/favoritos"
                 onClick={() => setOpen(false)}
