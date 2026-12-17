@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useCart } from "@/components/cart/CartProvider";
@@ -25,11 +25,28 @@ export function Header() {
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [accountHref, setAccountHref] = useState("/login");
   const [accountLabel, setAccountLabel] = useState("Entrar / Minha Conta");
+  const closeTimer = useRef<number | null>(null);
+
+  const openCategories = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    setCategoriesOpen(true);
+  };
+
+  const closeCategories = () => {
+    if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setCategoriesOpen(false), 140);
+  };
 
   useEffect(() => {
     setCategoriesOpen(false);
     setMobileCategoriesOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimer.current) window.clearTimeout(closeTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +83,7 @@ export function Header() {
         </div>
       </div>
 
-      <div className="border-b border-line/70 bg-cream/92 backdrop-blur-md">
+      <div className="relative border-b border-line/70 bg-cream/95 backdrop-blur-md">
         <div className="container-main grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:h-[4.5rem] lg:grid-cols-[auto_1fr_auto] lg:gap-4">
           <button
             type="button"
@@ -79,7 +96,7 @@ export function Header() {
 
           <Logo className="min-w-0 justify-self-center lg:justify-self-start" />
 
-          <nav className="relative hidden items-center justify-center gap-1 lg:flex">
+          <nav className="hidden items-center justify-center gap-1 lg:flex">
             {NAV_LINKS.map((link) => {
               const active =
                 link.href === "/"
@@ -91,38 +108,25 @@ export function Header() {
 
               if (link.label === "Categorias") {
                 return (
-                  <div
+                  <Link
                     key={link.href}
-                    className="relative"
-                    onMouseEnter={() => setCategoriesOpen(true)}
-                    onMouseLeave={() => setCategoriesOpen(false)}
+                    href={link.href}
+                    aria-expanded={categoriesOpen}
+                    aria-haspopup="true"
+                    className={cn(
+                      "relative px-3.5 py-2 text-sm font-medium transition-colors duration-300",
+                      "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:bg-ink after:transition-transform after:duration-300",
+                      active || categoriesOpen
+                        ? "font-semibold text-ink after:scale-x-100"
+                        : "text-ink/75 after:scale-x-0 hover:text-ink hover:after:scale-x-100",
+                    )}
+                    onMouseEnter={openCategories}
+                    onMouseLeave={closeCategories}
+                    onFocus={openCategories}
+                    onBlur={closeCategories}
                   >
-                    <Link
-                      href={link.href}
-                      aria-expanded={categoriesOpen}
-                      aria-haspopup="true"
-                      className={cn(
-                        "relative inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium transition-colors duration-300",
-                        "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:rounded-full after:bg-burgundy after:transition-transform after:duration-300",
-                        active || categoriesOpen
-                          ? "text-burgundy after:scale-x-100"
-                          : "text-ink/75 after:scale-x-0 hover:text-burgundy hover:after:scale-x-100",
-                      )}
-                      onFocus={() => setCategoriesOpen(true)}
-                    >
-                      {link.label}
-                      <ChevronDown
-                        className={cn(
-                          "h-3.5 w-3.5 transition",
-                          categoriesOpen && "rotate-180",
-                        )}
-                      />
-                    </Link>
-                    <CategoriesHoverMenu
-                      open={categoriesOpen}
-                      onNavigate={() => setCategoriesOpen(false)}
-                    />
-                  </div>
+                    {link.label}
+                  </Link>
                 );
               }
 
@@ -132,11 +136,12 @@ export function Header() {
                   href={link.href}
                   className={cn(
                     "relative px-3.5 py-2 text-sm font-medium transition-colors duration-300",
-                    "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:rounded-full after:bg-burgundy after:transition-transform after:duration-300",
+                    "after:absolute after:bottom-1 after:left-3.5 after:right-3.5 after:h-[2px] after:origin-left after:bg-ink after:transition-transform after:duration-300",
                     active
-                      ? "text-burgundy after:scale-x-100"
-                      : "text-ink/75 after:scale-x-0 hover:text-burgundy hover:after:scale-x-100",
+                      ? "font-semibold text-ink after:scale-x-100"
+                      : "text-ink/75 after:scale-x-0 hover:text-ink hover:after:scale-x-100",
                   )}
+                  onMouseEnter={() => setCategoriesOpen(false)}
                 >
                   {link.label}
                 </Link>
@@ -204,7 +209,23 @@ export function Header() {
             </form>
           </div>
         ) : null}
+
+        <CategoriesHoverMenu
+          open={categoriesOpen}
+          onNavigate={() => setCategoriesOpen(false)}
+          onMouseEnter={openCategories}
+          onMouseLeave={closeCategories}
+        />
       </div>
+
+      {categoriesOpen ? (
+        <button
+          type="button"
+          aria-label="Fechar categorias"
+          className="fixed inset-0 z-40 hidden bg-ink/20 lg:block"
+          onClick={() => setCategoriesOpen(false)}
+        />
+      ) : null}
 
       {open ? (
         <div className="fixed inset-0 z-[60] lg:hidden">
