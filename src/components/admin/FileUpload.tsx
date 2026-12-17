@@ -10,10 +10,12 @@ export function FileUpload({
   multiple = true,
   onUploaded,
   label = "Enviar do celular ou PC",
+  hint,
 }: {
   multiple?: boolean;
   onUploaded?: (items: Uploaded[]) => void;
   label?: string;
+  hint?: string;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
@@ -46,6 +48,11 @@ export function FileUpload({
 
   return (
     <div className="space-y-3">
+      {hint ? (
+        <p className="rounded-2xl border border-burgundy/15 bg-blush-soft/60 px-3.5 py-2.5 text-xs leading-relaxed text-burgundy sm:text-sm">
+          <span className="font-semibold">Tamanho sugerido:</span> {hint}
+        </p>
+      ) : null}
       <input
         ref={inputRef}
         type="file"

@@ -82,6 +82,7 @@ export default function AdminCategoriesPage() {
           />
           <ImagePicker
             label="Escolher foto da categoria"
+            hint="1080 × 1350 px (retrato 4:5). JPG/PNG. A foto aparece no grid da home e nas páginas de categoria."
             value={form.image}
             onChange={(image) =>
               setForm({ ...form, image: Array.isArray(image) ? image[0] ?? "" : image })

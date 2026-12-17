@@ -189,6 +189,7 @@ export function ColorVariantsEditor({
                 <ImagePicker
                   multiple
                   label={`Fotos da peça · ${variant.name || `cor #${index + 1}`}`}
+                  hint="1080 × 1350 px (retrato 4:5). Mesma proporção das fotos principais do produto."
                   value={variant.images}
                   onChange={(images) =>
                     update(index, {

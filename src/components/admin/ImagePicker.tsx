@@ -15,11 +15,14 @@ export function ImagePicker({
   onChange,
   multiple = false,
   label = "Escolher foto",
+  hint,
 }: {
   value: string | string[];
   onChange: (next: string | string[]) => void;
   multiple?: boolean;
   label?: string;
+  /** Sugestão de tamanho / proporção da imagem. */
+  hint?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [media, setMedia] = useState<MediaItem[]>([]);
@@ -57,6 +60,11 @@ export function ImagePicker({
 
   return (
     <div className="space-y-3 md:col-span-2">
+      {hint ? (
+        <p className="rounded-2xl border border-burgundy/15 bg-blush-soft/60 px-3.5 py-2.5 text-xs leading-relaxed text-burgundy sm:text-sm">
+          <span className="font-semibold">Tamanho sugerido:</span> {hint}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-3">
         {selected.length ? (
           selected.map((url) => (

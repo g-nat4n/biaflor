@@ -239,6 +239,7 @@ export default function AdminProductsPage() {
           <ImagePicker
             multiple
             label="Fotos principais (capa)"
+            hint="1080 × 1350 px (retrato 4:5). JPG/PNG. Use fundo limpo; a 1ª foto vira capa na loja."
             value={form.images}
             onChange={(images) =>
               setForm({ ...form, images: Array.isArray(images) ? images : [images] })

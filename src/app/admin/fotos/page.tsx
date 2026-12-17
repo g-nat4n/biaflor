@@ -60,6 +60,7 @@ export default function AdminMediaPage() {
       <div className="space-y-4 rounded-[1.5rem] bg-cream p-5 shadow-[var(--shadow-card)]">
         <h2 className="font-semibold text-burgundy">Upload do aparelho</h2>
         <FileUpload
+          hint="Banner 1920×1080 (16:9) · Produto/categoria 1080×1350 (4:5). JPG ou PNG."
           onUploaded={async () => {
             setMessage("Fotos enviadas com sucesso.");
             await load();
@@ -74,6 +75,7 @@ export default function AdminMediaPage() {
         <h2 className="font-semibold text-burgundy">Ou usar foto já existente</h2>
         <ImagePicker
           label="Escolher da galeria"
+          hint="Banner 1920×1080 · Produto/categoria 1080×1350 (4:5). JPG ou PNG."
           value={url}
           onChange={(next) => setUrl(Array.isArray(next) ? next[0] ?? "" : next)}
         />

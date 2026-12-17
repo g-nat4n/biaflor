@@ -96,6 +96,7 @@ export default function AdminBannersPage() {
           />
           <ImagePicker
             label="Escolher imagem do banner"
+            hint="1920 × 1080 px (paisagem 16:9). JPG/PNG, até 2 MB. Evite texto importante nas bordas."
             value={form.image}
             onChange={(image) =>
               setForm({ ...form, image: Array.isArray(image) ? image[0] ?? "" : image })
