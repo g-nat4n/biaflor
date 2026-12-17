@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { useCart } from "@/components/cart/CartProvider";
+import { useFavorites } from "@/components/favorites/FavoritesProvider";
+import { CategoryFloatingNav } from "@/components/layout/CategoryFloatingNav";
 import { FREE_SHIPPING_FROM, NAV_LINKS } from "@/lib/constants";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -13,6 +15,7 @@ import { cn } from "@/lib/utils";
 export function Header() {
   const pathname = usePathname();
   const { count, openCart } = useCart();
+  const { count: favoritesCount } = useFavorites();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [accountHref, setAccountHref] = useState("/login");
@@ -100,6 +103,21 @@ export function Header() {
               <Search className="h-5 w-5" />
             </button>
             <Link
+              href="/favoritos"
+              aria-label="Favoritos"
+              title="Favoritos"
+              className="relative rounded-full p-2 text-burgundy transition hover:bg-sand"
+            >
+              <Heart
+                className={cn("h-5 w-5", favoritesCount > 0 && "fill-burgundy/20")}
+              />
+              {favoritesCount > 0 ? (
+                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-burgundy px-1 text-[10px] font-bold text-cream">
+                  {favoritesCount}
+                </span>
+              ) : null}
+            </Link>
+            <Link
               href={accountHref}
               aria-label={accountLabel}
               title={accountLabel}
@@ -137,6 +155,8 @@ export function Header() {
         ) : null}
       </div>
 
+      <CategoryFloatingNav />
+
       {open ? (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <button
@@ -168,6 +188,13 @@ export function Header() {
                   {link.label}
                 </Link>
               ))}
+              <Link
+                href="/favoritos"
+                onClick={() => setOpen(false)}
+                className="rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-sand"
+              >
+                Favoritos {favoritesCount > 0 ? `(${favoritesCount})` : ""}
+              </Link>
               <Link
                 href={accountHref}
                 onClick={() => setOpen(false)}

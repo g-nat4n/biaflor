@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ShoppingBag } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
+import { useFavorites } from "@/components/favorites/FavoritesProvider";
 import { ColorSwatches } from "@/components/product/ColorSwatches";
 import { getProductImages } from "@/data/products";
 import type { Product } from "@/types";
@@ -17,12 +18,14 @@ type ProductCardProps = {
 
 export function ProductCard({ product, className }: ProductCardProps) {
   const price = formatPrice(product.priceCents);
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [color, setColor] = useState(product.colors?.[0]);
   const gallery = useMemo(
     () => getProductImages(product, color),
     [product, color],
   );
   const image = gallery[0] ?? product.images[0];
+  const favorited = isFavorite(product.id);
 
   return (
     <article
@@ -31,20 +34,36 @@ export function ProductCard({ product, className }: ProductCardProps) {
         className,
       )}
     >
-      <Link
-        href={`/produto/${product.slug}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-sand"
-      >
-        <Image
-          key={image}
-          src={image}
-          alt={product.name}
-          fill
-          sizes="(max-width: 768px) 100vw, 25vw"
-          className="object-cover transition duration-700 ease-out group-hover:scale-110"
-        />
+      <div className="relative aspect-[4/5] overflow-hidden bg-sand">
+        <Link href={`/produto/${product.slug}`} className="absolute inset-0 block">
+          <Image
+            key={image}
+            src={image}
+            alt={product.name}
+            fill
+            sizes="(max-width: 768px) 100vw, 25vw"
+            className="object-cover transition duration-700 ease-out group-hover:scale-110"
+          />
+        </Link>
 
-        <div className="absolute inset-0 bg-gradient-to-t from-burgundy/55 via-burgundy/0 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-burgundy/55 via-burgundy/0 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
+
+        <button
+          type="button"
+          aria-label={favorited ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+          onClick={() =>
+            toggleFavorite({
+              productId: product.id,
+              slug: product.slug,
+              name: product.name,
+              priceCents: product.priceCents,
+              imageUrl: image,
+            })
+          }
+          className="absolute right-3 top-3 z-10 rounded-full bg-cream/95 p-2 text-burgundy shadow-sm transition hover:scale-105"
+        >
+          <Heart className={cn("h-4 w-4", favorited && "fill-burgundy")} />
+        </button>
 
         {product.badge ? (
           <span className="absolute left-0 top-4 rounded-r-full bg-burgundy px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-cream shadow-sm transition duration-500 group-hover:translate-x-1">
@@ -52,10 +71,13 @@ export function ProductCard({ product, className }: ProductCardProps) {
           </span>
         ) : null}
 
-        <span className="absolute bottom-4 left-1/2 flex -translate-x-1/2 translate-y-4 items-center gap-2 rounded-full bg-cream px-5 py-2.5 text-xs font-semibold text-burgundy opacity-0 shadow-lg transition duration-500 group-hover:translate-y-0 group-hover:opacity-100">
+        <Link
+          href={`/produto/${product.slug}`}
+          className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 translate-y-4 items-center gap-2 rounded-full bg-cream px-5 py-2.5 text-xs font-semibold text-burgundy opacity-0 shadow-lg transition duration-500 group-hover:translate-y-0 group-hover:opacity-100"
+        >
           Ver detalhes
-        </span>
-      </Link>
+        </Link>
+      </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4 sm:gap-4 sm:p-5">
         <div className="space-y-1.5">

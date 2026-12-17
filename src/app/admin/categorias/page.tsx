@@ -100,23 +100,23 @@ export default function AdminCategoriesPage() {
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </form>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {categories.map((category) => (
           <article
             key={category.slug}
-            className="overflow-hidden rounded-[1.5rem] bg-cream shadow-[var(--shadow-card)]"
+            className="flex gap-3 overflow-hidden rounded-[1.25rem] bg-cream p-3 shadow-[var(--shadow-card)]"
           >
             <AdminImage
               src={category.image}
               alt={category.name}
-              className="aspect-[4/3] w-full"
+              className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24"
             />
-            <div className="space-y-3 p-4">
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
               <div>
                 <p className="font-semibold text-burgundy">{category.name}</p>
                 <p className="text-xs text-muted">/{category.slug}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold"

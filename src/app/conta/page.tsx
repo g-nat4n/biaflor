@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
-  ChevronLeft,
-  ChevronRight,
+  Check,
+  Heart,
   LayoutDashboard,
   Loader2,
   LogOut,
   Package,
 } from "lucide-react";
 import { AdminImage } from "@/components/admin/AdminImage";
+import { useFavorites } from "@/components/favorites/FavoritesProvider";
 import { StoreShell } from "@/components/layout/StoreShell";
 import { Button } from "@/components/ui/Button";
 import type { AdminOrder, StoreOrderItem } from "@/lib/cms";
 import { formatPrice } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 type Customer = {
   id: string;
@@ -28,82 +31,63 @@ const STATUS_LABEL: Record<string, string> = {
   cancelled: "Cancelado",
 };
 
-function OrderItemsCarousel({
-  orderId,
-  items,
-}: {
-  orderId: string;
-  items: StoreOrderItem[];
-}) {
-  const scrollerRef = useRef<HTMLDivElement>(null);
+const STATUS_TONE: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-900",
+  paid: "bg-emerald-100 text-emerald-900",
+  shipped: "bg-sky-100 text-sky-900",
+  cancelled: "bg-rose-100 text-rose-900",
+};
 
-  const scrollByCard = (direction: -1 | 1) => {
-    const node = scrollerRef.current;
-    if (!node) return;
-    const amount = Math.min(340, node.clientWidth * 0.85);
-    node.scrollBy({ left: direction * amount, behavior: "smooth" });
-  };
+const ORDER_STEPS = [
+  { key: "pending", label: "Recebido" },
+  { key: "paid", label: "Pago" },
+  { key: "shipped", label: "Enviado" },
+] as const;
 
-  if (items.length === 0) return null;
+function stepIndex(status: string) {
+  if (status === "cancelled") return -1;
+  if (status === "shipped") return 2;
+  if (status === "paid") return 1;
+  return 0;
+}
+
+function OrderTimeline({ status }: { status: string }) {
+  if (status === "cancelled") {
+    return (
+      <p className="rounded-2xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
+        Pedido cancelado
+      </p>
+    );
+  }
+
+  const current = stepIndex(status);
 
   return (
-    <div className="relative">
-      {items.length > 1 ? (
-        <>
-          <button
-            type="button"
-            aria-label="Anterior"
-            onClick={() => scrollByCard(-1)}
-            className="absolute left-0 top-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burgundy p-3 text-cream shadow-lg transition hover:scale-105 hover:bg-burgundy-deep"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Próximo"
-            onClick={() => scrollByCard(1)}
-            className="absolute right-0 top-1/2 z-30 flex translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-burgundy p-3 text-cream shadow-lg transition hover:scale-105 hover:bg-burgundy-deep"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-        </>
-      ) : null}
-
-      <div
-        ref={scrollerRef}
-        className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {items.map((item, index) => (
-          <article
-            key={`${orderId}-${item.productId}-${index}`}
-            className="w-[78%] shrink-0 snap-start overflow-hidden rounded-[1.5rem] bg-sand/40 shadow-[0_8px_24px_rgba(63,24,39,0.06)] sm:w-[46%] lg:w-[31%]"
-          >
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-sand">
-              <AdminImage
-                src={item.imageUrl}
-                alt={item.name}
-                className="absolute inset-0 h-full w-full"
-              />
-            </div>
-            <div className="space-y-1.5 p-4 sm:p-5">
-              <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">
-                {item.name}
-              </h3>
-              <p className="text-[11px] text-muted">
-                {item.quantity}× · {[item.color, item.size].filter(Boolean).join(" · ") || "—"}
-              </p>
-              <p className="text-lg font-semibold tracking-tight text-burgundy">
-                {formatPrice(item.priceCents * item.quantity)}
-              </p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </div>
+    <ol className="grid grid-cols-3 gap-2">
+      {ORDER_STEPS.map((step, index) => {
+        const done = index <= current;
+        return (
+          <li key={step.key} className="flex flex-col items-center gap-1.5 text-center">
+            <span
+              className={cn(
+                "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
+                done ? "bg-burgundy text-cream" : "bg-sand text-muted",
+              )}
+            >
+              {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
+            </span>
+            <span className={cn("text-[11px] font-medium", done ? "text-burgundy" : "text-muted")}>
+              {step.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
 export default function AccountPage() {
+  const { items: favorites, removeFavorite } = useFavorites();
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [orders, setOrders] = useState<AdminOrder[]>([]);
@@ -173,8 +157,7 @@ export default function AccountPage() {
                 ) : null}
               </div>
               <p className="text-sm text-ink/80">
-                Aqui ficam seus pedidos. O carrinho também fica salvo enquanto você estiver
-                logada.
+                Acompanhe pedidos, favoritos e continue comprando com a conta salva.
               </p>
               <div className="flex flex-wrap gap-3">
                 {isAdmin ? (
@@ -205,7 +188,7 @@ export default function AccountPage() {
                   vê-los aqui.
                 </div>
               ) : (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   {orders.map((order) => {
                     const items = Array.isArray(order.items)
                       ? (order.items as StoreOrderItem[])
@@ -213,11 +196,11 @@ export default function AccountPage() {
                     return (
                       <article
                         key={order.id}
-                        className="space-y-4 rounded-[1.75rem] bg-cream p-4 shadow-[var(--shadow-card)] sm:p-6"
+                        className="space-y-4 rounded-[1.5rem] border border-line/70 bg-cream p-4 shadow-[var(--shadow-card)] sm:p-5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="font-semibold text-burgundy">#{order.id}</p>
+                            <p className="font-semibold text-burgundy">Pedido #{order.id}</p>
                             <p className="text-xs text-muted">
                               {new Date(order.createdAt).toLocaleString("pt-BR")}
                               {order.paymentMethod ? ` · ${order.paymentMethod}` : ""}
@@ -225,16 +208,102 @@ export default function AccountPage() {
                           </div>
                           <div className="text-right">
                             <p className="font-semibold">{formatPrice(order.totalCents)}</p>
-                            <p className="text-xs text-muted">
+                            <span
+                              className={cn(
+                                "mt-1 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                                STATUS_TONE[order.status] ?? "bg-sand text-burgundy",
+                              )}
+                            >
                               {STATUS_LABEL[order.status] ?? order.status}
-                            </p>
+                            </span>
                           </div>
                         </div>
 
-                        <OrderItemsCarousel orderId={order.id} items={items} />
+                        <OrderTimeline status={order.status} />
+
+                        {items.length ? (
+                          <ul className="space-y-2">
+                            {items.map((item, index) => (
+                              <li
+                                key={`${order.id}-${item.productId}-${index}`}
+                                className="flex items-center gap-3 rounded-2xl bg-sand/60 p-2.5"
+                              >
+                                <AdminImage
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  className="h-14 w-12 shrink-0 rounded-xl"
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-sm font-semibold text-burgundy">
+                                    {item.quantity}× {item.name}
+                                  </p>
+                                  <p className="text-xs text-muted">
+                                    {[item.color, item.size].filter(Boolean).join(" · ") ||
+                                      "—"}
+                                    {" · "}
+                                    {formatPrice(item.priceCents * item.quantity)}
+                                  </p>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
                       </article>
                     );
                   })}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Heart className="h-5 w-5 text-burgundy" />
+                  <h2 className="font-serif text-2xl text-burgundy">Favoritos</h2>
+                </div>
+                <Link href="/favoritos" className="text-sm font-medium text-burgundy">
+                  Ver todos
+                </Link>
+              </div>
+
+              {favorites.length === 0 ? (
+                <div className="rounded-[1.5rem] bg-cream p-6 text-sm text-muted shadow-[var(--shadow-card)]">
+                  Ainda não há favoritos. Toque no coração nos produtos para salvar aqui.
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {favorites.slice(0, 4).map((item) => (
+                    <article
+                      key={item.productId}
+                      className="flex gap-3 rounded-[1.25rem] bg-cream p-3 shadow-[var(--shadow-card)]"
+                    >
+                      <AdminImage
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="h-20 w-16 shrink-0 rounded-xl"
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <Link
+                            href={`/produto/${item.slug}`}
+                            className="line-clamp-2 text-sm font-semibold text-burgundy"
+                          >
+                            {item.name}
+                          </Link>
+                          <p className="text-xs text-muted">
+                            {formatPrice(item.priceCents)}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFavorite(item.productId)}
+                          className="self-start text-xs font-medium text-muted underline-offset-2 hover:underline"
+                        >
+                          Remover
+                        </button>
+                      </div>
+                    </article>
+                  ))}
                 </div>
               )}
             </div>

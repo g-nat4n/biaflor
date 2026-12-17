@@ -64,11 +64,11 @@ export function ImagePicker({
               key={url}
               src={url}
               alt="Selecionada"
-              className="h-20 w-20 rounded-2xl border border-line"
+              className="h-28 w-28 rounded-2xl border border-line sm:h-32 sm:w-32"
             />
           ))
         ) : (
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-dashed border-line bg-white text-xs text-muted">
+          <div className="flex h-28 w-28 items-center justify-center rounded-2xl border border-dashed border-line bg-white text-xs text-muted sm:h-32 sm:w-32">
             Sem foto
           </div>
         )}

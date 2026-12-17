@@ -6,12 +6,15 @@ import {
   ImageIcon,
   LayoutDashboard,
   LogOut,
+  Menu,
   Package,
   ShoppingBag,
   Store,
   Tags,
   PanelsTopLeft,
+  X,
 } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -32,12 +35,16 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const logout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
   };
+
+  const isActive = (href: string) =>
+    href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
 
   return (
     <div className="flex min-h-dvh bg-canvas text-ink">
@@ -50,10 +57,7 @@ export function AdminShell({
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
           {links.map((link) => {
             const Icon = link.icon;
-            const active =
-              link.href === "/admin"
-                ? pathname === "/admin"
-                : pathname.startsWith(link.href);
+            const active = isActive(link.href);
             return (
               <Link
                 key={link.href}
@@ -92,44 +96,110 @@ export function AdminShell({
         </div>
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
-        <div className="flex gap-2 overflow-x-auto border-b border-line bg-cream px-4 py-3 lg:hidden">
-          {links.map((link) => (
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col pb-20 lg:pb-0">
+        <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-cream/95 px-4 py-3 backdrop-blur-md lg:hidden">
+          <div>
+            <p className="font-serif text-xl text-burgundy">biaflor</p>
+            <p className="text-[10px] uppercase tracking-[0.18em] text-muted">
+              Painel
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
             <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold",
-                (
-                  link.href === "/admin"
-                    ? pathname === "/admin"
-                    : pathname.startsWith(link.href)
-                )
-                  ? "bg-burgundy text-cream"
-                  : "bg-white text-burgundy shadow-sm",
-              )}
+              href="/conta"
+              className="rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-burgundy"
             >
-              {link.label}
+              Loja
             </Link>
-          ))}
-          <Link
-            href="/conta"
-            className="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-burgundy"
-          >
-            Conta / Loja
-          </Link>
-          <button
-            type="button"
-            onClick={logout}
-            className="shrink-0 rounded-full bg-burgundy px-3 py-1.5 text-xs font-semibold text-cream"
-          >
-            Sair
-          </button>
+            <button
+              type="button"
+              aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+              onClick={() => setMenuOpen((value) => !value)}
+              className="rounded-full bg-burgundy p-2 text-cream"
+            >
+              {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
+
+        {menuOpen ? (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <button
+              type="button"
+              className="absolute inset-0 bg-ink/40"
+              aria-label="Fechar"
+              onClick={() => setMenuOpen(false)}
+            />
+            <aside className="absolute right-0 top-0 flex h-full w-[min(86vw,300px)] flex-col bg-cream p-4 shadow-xl">
+              <div className="mb-4 flex items-center justify-between">
+                <p className="font-serif text-2xl text-burgundy">Menu</p>
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-full p-2 text-burgundy"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <nav className="flex flex-1 flex-col gap-1">
+                {links.map((link) => {
+                  const Icon = link.icon;
+                  const active = isActive(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium",
+                        active ? "bg-burgundy text-cream" : "text-ink hover:bg-sand",
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                      {link.label}
+                    </Link>
+                  );
+                })}
+              </nav>
+              <button
+                type="button"
+                onClick={logout}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-burgundy px-3 py-2.5 text-sm font-medium text-cream"
+              >
+                <LogOut className="h-4 w-4" />
+                Sair do painel
+              </button>
+            </aside>
+          </div>
+        ) : null}
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
           {children}
         </main>
+
+        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+          <ul className="grid grid-cols-6">
+            {links.map((link) => {
+              const Icon = link.icon;
+              const active = isActive(link.href);
+              return (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className={cn(
+                      "flex flex-col items-center gap-1 px-1 py-2.5 text-[10px] font-medium",
+                      active ? "text-burgundy" : "text-muted",
+                    )}
+                  >
+                    <Icon className={cn("h-4 w-4", active && "scale-110")} />
+                    <span className="truncate">{link.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
     </div>
   );

@@ -531,6 +531,32 @@ export async function saveCustomerCart(customerId: string, items: unknown[]) {
   `;
 }
 
+export async function getCustomerFavorites(customerId: string) {
+  const sql = getSql();
+  await sql`
+    ALTER TABLE customers
+    ADD COLUMN IF NOT EXISTS favorites_json jsonb NOT NULL DEFAULT '[]'::jsonb
+  `;
+  const rows = await sql`
+    SELECT favorites_json FROM customers WHERE id = ${customerId} LIMIT 1
+  `;
+  const raw = rows[0] as { favorites_json?: unknown } | undefined;
+  return Array.isArray(raw?.favorites_json) ? raw.favorites_json : [];
+}
+
+export async function saveCustomerFavorites(customerId: string, items: unknown[]) {
+  const sql = getSql();
+  await sql`
+    ALTER TABLE customers
+    ADD COLUMN IF NOT EXISTS favorites_json jsonb NOT NULL DEFAULT '[]'::jsonb
+  `;
+  await sql`
+    UPDATE customers
+    SET favorites_json = ${JSON.stringify(items)}::jsonb, updated_at = now()
+    WHERE id = ${customerId}
+  `;
+}
+
 async function decrementProductStock(
   productId: string,
   options: { color?: string; size?: string; quantity: number },

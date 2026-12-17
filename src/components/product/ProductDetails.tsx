@@ -3,8 +3,9 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { MessageCircle, ShoppingBag, Truck } from "lucide-react";
+import { Heart, MessageCircle, ShoppingBag, Truck } from "lucide-react";
 import { useCart } from "@/components/cart/CartProvider";
+import { useFavorites } from "@/components/favorites/FavoritesProvider";
 import { ColorSwatches } from "@/components/product/ColorSwatches";
 import { Button } from "@/components/ui/Button";
 import { getProductImages } from "@/data/products";
@@ -22,6 +23,7 @@ import type { Product } from "@/types";
 export function ProductDetails({ product }: { product: Product }) {
   const router = useRouter();
   const { addItem, closeCart } = useCart();
+  const { isFavorite, toggleFavorite } = useFavorites();
   const [activeImage, setActiveImage] = useState(0);
   const [size, setSize] = useState(product.sizes?.[0]);
   const [color, setColor] = useState(product.colors?.[0]);
@@ -87,6 +89,31 @@ export function ProductDetails({ product }: { product: Product }) {
               {product.badge}
             </span>
           ) : null}
+          <button
+            type="button"
+            aria-label={
+              isFavorite(product.id)
+                ? "Remover dos favoritos"
+                : "Adicionar aos favoritos"
+            }
+            onClick={() =>
+              toggleFavorite({
+                productId: product.id,
+                slug: product.slug,
+                name: product.name,
+                priceCents: product.priceCents,
+                imageUrl: gallery[0] ?? product.images[0],
+              })
+            }
+            className="absolute right-4 top-4 rounded-full bg-cream/95 p-2.5 text-burgundy shadow-sm transition hover:scale-105"
+          >
+            <Heart
+              className={cn(
+                "h-5 w-5",
+                isFavorite(product.id) && "fill-burgundy",
+              )}
+            />
+          </button>
         </div>
         <div className="grid grid-cols-4 gap-2">
           {gallery.map((image, index) => (

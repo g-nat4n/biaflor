@@ -269,7 +269,7 @@ export default function AdminProductsPage() {
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </form>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="space-y-3">
         {products.map((product) => {
           const summary = formatStockSummary(
             product.variantStock,
@@ -278,14 +278,14 @@ export default function AdminProductsPage() {
           return (
             <article
               key={product.id}
-              className="overflow-hidden rounded-[1.5rem] bg-cream shadow-[var(--shadow-card)]"
+              className="flex gap-3 overflow-hidden rounded-[1.25rem] bg-cream p-3 shadow-[var(--shadow-card)] sm:gap-4 sm:p-4"
             >
               <AdminImage
                 src={product.images[0]}
                 alt={product.name}
-                className="aspect-[4/5] w-full"
+                className="h-24 w-20 shrink-0 rounded-xl sm:h-28 sm:w-24"
               />
-              <div className="space-y-3 p-4">
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
                 <div>
                   <p className="font-semibold text-burgundy">{product.name}</p>
                   <p className="text-xs text-muted">
@@ -293,9 +293,9 @@ export default function AdminProductsPage() {
                     {product.stock ?? 0}
                   </p>
                   {summary.length ? (
-                    <div className="mt-2 space-y-1">
-                      {summary.map((line) => (
-                        <p key={line} className="text-[11px] leading-snug text-muted">
+                    <div className="mt-1.5 space-y-0.5">
+                      {summary.slice(0, 2).map((line) => (
+                        <p key={line} className="truncate text-[11px] leading-snug text-muted">
                           {line}
                         </p>
                       ))}
@@ -305,20 +305,20 @@ export default function AdminProductsPage() {
                       Cores: {product.colors.join(", ")}
                     </p>
                   ) : null}
+                  {product.colors?.length ? (
+                    <div className="mt-2 flex gap-1.5 overflow-x-auto">
+                      {product.colors.map((color) => (
+                        <AdminImage
+                          key={color}
+                          src={product.colorImages?.[color]?.[0] ?? product.images[0]}
+                          alt={color}
+                          className="h-9 w-9 shrink-0 rounded-lg"
+                        />
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
-                {product.colors?.length ? (
-                  <div className="flex gap-1.5 overflow-x-auto">
-                    {product.colors.map((color) => (
-                      <AdminImage
-                        key={color}
-                        src={product.colorImages?.[color]?.[0] ?? product.images[0]}
-                        alt={color}
-                        className="h-12 w-12 shrink-0 rounded-xl"
-                      />
-                    ))}
-                  </div>
-                ) : null}
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold"

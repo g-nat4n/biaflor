@@ -122,31 +122,31 @@ export default function AdminBannersPage() {
         {message ? <p className="text-sm text-muted">{message}</p> : null}
       </form>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-3">
         {banners.map((banner) => (
           <article
             key={banner.id}
-            className="overflow-hidden rounded-[1.5rem] bg-cream shadow-[var(--shadow-card)]"
+            className="flex gap-3 overflow-hidden rounded-[1.25rem] bg-cream p-3 shadow-[var(--shadow-card)] sm:gap-4 sm:p-4"
           >
-            <div className="relative">
-              <AdminImage
-                src={banner.image}
-                alt={banner.title}
-                className="aspect-[16/9] w-full"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-burgundy/70 via-transparent to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-4 text-cream">
-                <p className="text-xs uppercase tracking-[0.18em] text-cream/80">
+            <AdminImage
+              src={banner.image}
+              alt={banner.title}
+              className="h-24 w-36 shrink-0 rounded-xl sm:h-28 sm:w-44"
+              imgClassName="object-cover"
+            />
+            <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
                   {banner.eyebrow || "Banner"}
                 </p>
-                <p className="font-serif text-2xl">{banner.title}</p>
+                <p className="truncate font-serif text-xl text-burgundy sm:text-2xl">
+                  {banner.title}
+                </p>
+                <p className="text-xs text-muted">
+                  Ordem {banner.sortOrder} · {banner.active ? "Ativo" : "Inativo"}
+                </p>
               </div>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <p className="text-xs text-muted">
-                Ordem {banner.sortOrder} · {banner.active ? "Ativo" : "Inativo"}
-              </p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className="rounded-full border border-line px-3 py-1.5 text-xs font-semibold"
