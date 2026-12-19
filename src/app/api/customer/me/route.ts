@@ -19,6 +19,7 @@ export async function GET() {
       id: customer.id,
       name: customer.name,
       email: customer.email,
+      emailVerified: customer.emailVerified,
     },
   });
 }

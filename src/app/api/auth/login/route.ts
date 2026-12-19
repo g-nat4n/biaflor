@@ -1,14 +1,20 @@
 import { NextResponse } from "next/server";
 import { createAdminStoreLoginResponse } from "@/lib/admin-session";
 import { verifyAdminPassword } from "@/lib/auth";
+import { clampText, enforceRateLimit, rejectCrossOrigin } from "@/lib/security";
 
 export async function POST(request: Request) {
   try {
+    const limited = enforceRateLimit(request, "admin-login", 8, 15 * 60 * 1000);
+    if (limited) return limited;
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
+
     const body = (await request.json()) as { email?: string; password?: string };
-    const email = body.email?.trim() ?? "";
+    const email = clampText(body.email ?? "", 120);
     const password = body.password ?? "";
 
-    if (!email || !password) {
+    if (!email || !password || password.length > 72) {
       return NextResponse.json({ error: "Informe e-mail e senha." }, { status: 400 });
     }
 

@@ -68,7 +68,7 @@ export function ProductFilters({
   ].filter(Boolean).length;
 
   return (
-    <aside className="rounded-[1.75rem] border border-line bg-cream shadow-[var(--shadow-card)] lg:sticky lg:top-28">
+    <aside className="rounded-[1.75rem] border border-line bg-cream shadow-[var(--shadow-card)] lg:sticky lg:top-28 lg:z-20 lg:max-h-[calc(100dvh-8.25rem)] lg:self-start lg:overflow-y-auto lg:[scrollbar-width:thin]">
       <button
         type="button"
         className="flex w-full items-center justify-between gap-3 p-4 text-left lg:cursor-default lg:p-5 lg:pb-0"

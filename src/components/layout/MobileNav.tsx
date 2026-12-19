@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Heart, Home, Search, User } from "lucide-react";
 import { useFavorites } from "@/components/favorites/FavoritesProvider";
+import { fetchCustomerMe } from "@/lib/customer-me";
 import { cn } from "@/lib/utils";
 
 export function MobileNav() {
@@ -16,7 +17,7 @@ export function MobileNav() {
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch("/api/customer/me");
+        const response = await fetchCustomerMe();
         if (!response.ok || cancelled) return;
         setAccountHref("/conta");
       } catch {

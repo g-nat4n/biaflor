@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
+import { rejectCrossOrigin, safeInternalPath } from "@/lib/security";
 import {
   addMedia,
   deleteMedia,
@@ -24,11 +25,15 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const body = (await request.json()) as { url?: string; alt?: string };
-    if (!body.url?.trim()) {
+    const url = safeInternalPath(body.url, "");
+    if (!url) {
       return NextResponse.json({ error: "URL obrigatória." }, { status: 400 });
     }
+    body.url = url;
     const media = await addMedia(body.url.trim(), body.alt?.trim() ?? "");
     return NextResponse.json({ ok: true, media });
   } catch (error) {
@@ -41,6 +46,8 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const id = new URL(request.url).searchParams.get("id");
     if (!id) return NextResponse.json({ error: "ID obrigatório." }, { status: 400 });

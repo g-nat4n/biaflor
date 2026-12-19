@@ -10,7 +10,23 @@ const STATUS_LABEL: Record<string, string> = {
   pending: "Pendente",
   paid: "Pago",
   shipped: "Enviado",
+  delivered: "Entregue",
   cancelled: "Cancelado",
+};
+
+const STATUS_FLOW: Record<string, string[]> = {
+  pending: ["pending", "paid", "shipped", "delivered", "cancelled"],
+  paid: ["paid", "shipped", "delivered", "cancelled"],
+  shipped: ["shipped", "delivered", "cancelled"],
+  delivered: ["delivered", "cancelled"],
+  cancelled: ["cancelled"],
+};
+
+type EditDraft = {
+  status: string;
+  notes: string;
+  shippingReais: string;
+  trackingCode: string;
 };
 
 export default function AdminOrdersPage() {
@@ -18,11 +34,29 @@ export default function AdminOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, EditDraft>>({});
+  const [message, setMessage] = useState<string | null>(null);
 
   const load = async () => {
     const response = await fetch("/api/admin/orders");
     const data = await response.json();
-    if (response.ok) setOrders(data.orders ?? []);
+    if (response.ok) {
+      const next = (data.orders ?? []) as AdminOrder[];
+      setOrders(next);
+      setDrafts(
+        Object.fromEntries(
+          next.map((order) => [
+            order.id,
+            {
+              status: order.status,
+              notes: order.notes ?? "",
+              shippingReais: (order.shippingCents / 100).toFixed(2),
+              trackingCode: order.trackingCode ?? "",
+            },
+          ]),
+        ),
+      );
+    }
     setLoading(false);
   };
 
@@ -30,14 +64,30 @@ export default function AdminOrdersPage() {
     void load();
   }, []);
 
-  const updateStatus = async (id: string, status: string) => {
+  const saveOrder = async (id: string) => {
+    const draft = drafts[id];
+    if (!draft) return;
     setUpdatingId(id);
+    setMessage(null);
     try {
-      await fetch("/api/admin/orders", {
+      const shippingCents = Math.round(Number(draft.shippingReais.replace(",", ".")) * 100);
+      const response = await fetch("/api/admin/orders", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
+        body: JSON.stringify({
+          id,
+          status: draft.status,
+          notes: draft.notes,
+          shippingCents: Number.isFinite(shippingCents) ? shippingCents : 0,
+          trackingCode: draft.trackingCode,
+        }),
       });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error || "Erro ao salvar.");
+        return;
+      }
+      setMessage("Pedido atualizado.");
       await load();
     } finally {
       setUpdatingId(null);
@@ -49,9 +99,15 @@ export default function AdminOrdersPage() {
       <div>
         <h1 className="font-serif text-4xl text-burgundy">Pedidos</h1>
         <p className="text-sm text-muted">
-          Lista resumida. Abra os detalhes para ver cliente, peças e alterar o status.
+          Edite status, frete, observações e código de rastreio. O status só
+          avança: depois de Enviado ou Entregue, o pedido não volta para Pago e
+          o cliente não consegue cancelar sozinho. Ao marcar Cancelado, o
+          pagamento pendente é cancelado ou o valor pago é estornado no Mercado
+          Pago.
         </p>
       </div>
+
+      {message ? <p className="text-sm text-muted">{message}</p> : null}
 
       {loading ? (
         <p className="text-sm text-muted">Carregando pedidos…</p>
@@ -66,12 +122,15 @@ export default function AdminOrdersPage() {
             const items = Array.isArray(order.items)
               ? (order.items as StoreOrderItem[])
               : [];
+            const draft = drafts[order.id] ?? {
+              status: order.status,
+              notes: order.notes ?? "",
+              shippingReais: (order.shippingCents / 100).toFixed(2),
+              trackingCode: order.trackingCode ?? "",
+            };
 
             return (
-              <div
-                key={order.id}
-                className="rounded-[1.25rem] bg-cream shadow-sm"
-              >
+              <div key={order.id} className="rounded-[1.25rem] bg-cream shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
                   <div className="min-w-0">
                     <p className="font-semibold text-burgundy">#{order.id}</p>
@@ -127,12 +186,12 @@ export default function AdminOrdersPage() {
                           {new Date(order.createdAt).toLocaleString("pt-BR")}
                           {order.paymentMethod ? ` · ${order.paymentMethod}` : ""}
                         </p>
-                        <p className="text-xs text-muted">
-                          {order.shippingCents > 0
-                            ? `Frete ${formatPrice(order.shippingCents)}`
-                            : "Frete grátis/zero"}
-                          {order.shippingCep ? ` · CEP ${order.shippingCep}` : ""}
-                        </p>
+                        {order.discountCents > 0 ? (
+                          <p className="text-xs text-muted">
+                            Desconto {formatPrice(order.discountCents)}
+                            {order.couponCode ? ` · ${order.couponCode}` : ""}
+                          </p>
+                        ) : null}
                         {order.paymentId ? (
                           <p className="mt-1 break-all text-[11px] text-muted">
                             MP: {order.paymentId}
@@ -169,23 +228,81 @@ export default function AdminOrdersPage() {
                       </ul>
                     ) : null}
 
-                    <div className="flex flex-wrap items-center gap-2 border-t border-line/60 pt-3">
-                      <span className="mr-1 text-xs font-medium text-muted">Status:</span>
-                      {["pending", "paid", "shipped", "cancelled"].map((status) => (
-                        <button
-                          key={status}
-                          type="button"
-                          disabled={updatingId === order.id}
-                          onClick={() => updateStatus(order.id, status)}
-                          className={`rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${
-                            order.status === status
-                              ? "bg-burgundy text-cream"
-                              : "border border-line text-burgundy hover:bg-sand"
-                          }`}
+                    <div className="grid gap-3 rounded-2xl border border-line bg-white p-3 sm:grid-cols-2">
+                      <label className="space-y-1 text-xs font-semibold text-burgundy">
+                        Status
+                        <select
+                          value={draft.status}
+                          onChange={(e) =>
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, status: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-2xl border border-line px-3 py-2 text-sm font-normal text-ink"
                         >
-                          {STATUS_LABEL[status] ?? status}
-                        </button>
-                      ))}
+                          {(STATUS_FLOW[order.status] ?? Object.keys(STATUS_LABEL)).map(
+                            (value) => (
+                              <option key={value} value={value}>
+                                {STATUS_LABEL[value] ?? value}
+                              </option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                      <label className="space-y-1 text-xs font-semibold text-burgundy">
+                        Frete (R$)
+                        <input
+                          value={draft.shippingReais}
+                          onChange={(e) =>
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, shippingReais: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-2xl border border-line px-3 py-2 text-sm font-normal text-ink"
+                        />
+                      </label>
+                      <label className="space-y-1 text-xs font-semibold text-burgundy sm:col-span-2">
+                        Código de rastreio
+                        <input
+                          value={draft.trackingCode}
+                          onChange={(e) =>
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, trackingCode: e.target.value },
+                            }))
+                          }
+                          placeholder="Ex: BR123456789BR"
+                          className="w-full rounded-2xl border border-line px-3 py-2 text-sm font-normal text-ink"
+                        />
+                      </label>
+                      <label className="space-y-1 text-xs font-semibold text-burgundy sm:col-span-2">
+                        Observações
+                        <textarea
+                          value={draft.notes}
+                          onChange={(e) =>
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [order.id]: { ...draft, notes: e.target.value },
+                            }))
+                          }
+                          rows={3}
+                          className="w-full rounded-2xl border border-line px-3 py-2 text-sm font-normal text-ink"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        disabled={updatingId === order.id}
+                        onClick={() => void saveOrder(order.id)}
+                        className="btn-primary sm:col-span-2 disabled:opacity-60"
+                      >
+                        {updatingId === order.id
+                          ? "Salvando…"
+                          : draft.status === "cancelled" && order.status !== "cancelled"
+                            ? "Cancelar e estornar"
+                            : "Salvar alterações"}
+                      </button>
                     </div>
                   </div>
                 ) : null}

@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { StoreShell } from "@/components/layout/StoreShell";
-import { ProductCard } from "@/components/product/ProductCard";
+import { ProductCatalogGrid } from "@/components/product/ProductCatalogGrid";
 import { ProductFilters } from "@/components/product/ProductFilters";
-import {
-  getProductsByCategory,
-  listCategories,
-} from "@/lib/cms";
 import { filterProducts } from "@/lib/product-filters";
+import {
+  getStoreCategories,
+  getStoreProductsByCategory,
+} from "@/lib/store-catalog";
 
 type Params = Promise<{ slug: string }>;
 type SearchParams = Promise<{
@@ -16,11 +16,11 @@ type SearchParams = Promise<{
   preco?: string;
 }>;
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   try {
-    const categories = await listCategories();
+    const categories = await getStoreCategories();
     return categories.map((category) => ({ slug: category.slug }));
   } catch {
     return [];
@@ -29,7 +29,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Params }) {
   const { slug } = await params;
-  const categories = await listCategories();
+  const categories = await getStoreCategories();
   const category = categories.find((item) => item.slug === slug);
   if (!category) return { title: "Categoria" };
   return {
@@ -47,11 +47,12 @@ export default async function CategoryPage({
 }) {
   const { slug } = await params;
   const filters = await searchParams;
-  const categories = await listCategories();
+  const [categories, categoryProducts] = await Promise.all([
+    getStoreCategories(),
+    getStoreProductsByCategory(slug),
+  ]);
   const category = categories.find((item) => item.slug === slug);
   if (!category) notFound();
-
-  const categoryProducts = await getProductsByCategory(slug);
   const items = filterProducts(categoryProducts, {
     ...filters,
     categoria: slug,
@@ -70,7 +71,7 @@ export default async function CategoryPage({
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+        <div className="grid gap-8 lg:grid-cols-[260px_1fr] lg:items-start">
           <ProductFilters
             basePath={`/categoria/${slug}`}
             current={filters}
@@ -84,11 +85,10 @@ export default async function CategoryPage({
                 Nenhum produto encontrado com esses filtros.
               </p>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {items.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
+              <ProductCatalogGrid
+                key={items.map((product) => product.id).join(",")}
+                products={items}
+              />
             )}
           </div>
         </div>

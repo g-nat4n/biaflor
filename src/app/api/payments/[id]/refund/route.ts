@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { assertAdmin, getRefundClient, summarizePayment } from "@/lib/mercadopago-admin";
+import { enforceRateLimit, isLegacyPaymentId } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -12,11 +13,17 @@ type Params = { params: Promise<{ id: string }> };
  * Body opcional: { "amount": 10.5 }
  */
 export async function POST(request: Request, { params }: Params) {
+  const limited = enforceRateLimit(request, "mp-admin-refund", 20, 10 * 60 * 1000);
+  if (limited) return limited;
+
   const unauthorized = assertAdmin(request);
   if (unauthorized) return unauthorized;
 
   try {
     const { id } = await params;
+    if (!isLegacyPaymentId(id)) {
+      return NextResponse.json({ error: "Pagamento inválido." }, { status: 400 });
+    }
     const summary = await summarizePayment(id);
 
     if (!summary.canRefund) {
@@ -59,6 +66,20 @@ export async function POST(request: Request, { params }: Params) {
       body: amount != null ? { amount } : undefined,
       requestOptions: { idempotencyKey: randomUUID() },
     });
+
+    const fullRefund = amount == null || amount >= remaining;
+    if (fullRefund) {
+      const { getOrderById, getOrderByPaymentId } = await import("@/lib/cms");
+      const { cancelStoreOrder } = await import("@/lib/order-cancel");
+      const local =
+        (await getOrderByPaymentId(String(id))) ??
+        (summary.externalReference
+          ? await getOrderById(String(summary.externalReference))
+          : null);
+      if (local && local.status !== "cancelled") {
+        await cancelStoreOrder(local.id, { allowShipped: true, actor: "admin" });
+      }
+    }
 
     return NextResponse.json({
       ok: true,

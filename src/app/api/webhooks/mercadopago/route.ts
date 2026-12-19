@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { syncOrderStatusFromPayment } from "@/lib/cms";
 import { summarizePayment } from "@/lib/mercadopago-admin";
 import { getMercadoPagoOrder, summarizeOrder } from "@/lib/mercadopago-orders";
+import { verifyMercadoPagoWebhook } from "@/lib/mercadopago-webhook";
+import { enforceRateLimit, isSafePaymentLookupId } from "@/lib/security";
 
 export const runtime = "nodejs";
 
@@ -12,9 +14,13 @@ export const runtime = "nodejs";
  *
  * Observação: localhost não recebe webhook do MP; o polling do Pix
  * (GET /api/payments/[id]) também sincroniza o status no banco.
+ * Em produção, MERCADOPAGO_WEBHOOK_SECRET é obrigatório.
  */
 export async function POST(request: Request) {
   try {
+    const limited = enforceRateLimit(request, "mp-webhook", 120, 60 * 1000);
+    if (limited) return limited;
+
     const url = new URL(request.url);
     const topic = url.searchParams.get("topic") || url.searchParams.get("type");
     const queryId = url.searchParams.get("id") || url.searchParams.get("data.id");
@@ -31,11 +37,16 @@ export async function POST(request: Request) {
       // IPN antigo pode vir só com querystring
     }
 
-    const eventId = body?.data?.id || queryId;
+    const eventId = String(body?.data?.id || queryId || "");
     const eventType = body.type || body.action || topic || "";
 
-    if (!eventId) {
-      return NextResponse.json({ received: true, skipped: "no-id" });
+    if (!eventId || !isSafePaymentLookupId(eventId)) {
+      return NextResponse.json({ received: true, skipped: "invalid-id" });
+    }
+
+    const signature = verifyMercadoPagoWebhook(request, eventId);
+    if (!signature.ok) {
+      return NextResponse.json({ error: "Assinatura inválida." }, { status: 401 });
     }
 
     const looksLikeOrder =
@@ -78,7 +89,7 @@ export async function POST(request: Request) {
         console.error("[mp-webhook] payment fetch", error);
       }
     } else {
-      console.info("[mp-webhook] event", { topic, eventId, body });
+      console.info("[mp-webhook] event", { topic, eventId });
     }
 
     return NextResponse.json({ received: true });
@@ -88,11 +99,6 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
-  const url = new URL(request.url);
-  return NextResponse.json({
-    ok: true,
-    topic: url.searchParams.get("topic"),
-    id: url.searchParams.get("id"),
-  });
+export async function GET() {
+  return NextResponse.json({ ok: true });
 }

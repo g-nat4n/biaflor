@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  Check,
   Heart,
   LayoutDashboard,
   Loader2,
@@ -13,21 +12,26 @@ import {
 import { AdminImage } from "@/components/admin/AdminImage";
 import { useFavorites } from "@/components/favorites/FavoritesProvider";
 import { StoreShell } from "@/components/layout/StoreShell";
+import { OrderTimeline } from "@/components/orders/OrderTimeline";
 import { Button } from "@/components/ui/Button";
 import type { AdminOrder, StoreOrderItem } from "@/lib/cms";
+import { fetchCustomerMe } from "@/lib/customer-me";
 import { formatPrice } from "@/lib/format";
+import { paymentMethodLabel } from "@/lib/payment-errors";
 import { cn } from "@/lib/utils";
 
 type Customer = {
   id: string;
   name: string;
   email: string;
+  emailVerified?: boolean;
 };
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Pendente",
   paid: "Pago",
   shipped: "Enviado",
+  delivered: "Entregue",
   cancelled: "Cancelado",
 };
 
@@ -35,56 +39,9 @@ const STATUS_TONE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-900",
   paid: "bg-emerald-100 text-emerald-900",
   shipped: "bg-sky-100 text-sky-900",
+  delivered: "bg-violet-100 text-violet-900",
   cancelled: "bg-rose-100 text-rose-900",
 };
-
-const ORDER_STEPS = [
-  { key: "pending", label: "Recebido" },
-  { key: "paid", label: "Pago" },
-  { key: "shipped", label: "Enviado" },
-] as const;
-
-function stepIndex(status: string) {
-  if (status === "cancelled") return -1;
-  if (status === "shipped") return 2;
-  if (status === "paid") return 1;
-  return 0;
-}
-
-function OrderTimeline({ status }: { status: string }) {
-  if (status === "cancelled") {
-    return (
-      <p className="rounded-2xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800">
-        Pedido cancelado
-      </p>
-    );
-  }
-
-  const current = stepIndex(status);
-
-  return (
-    <ol className="grid grid-cols-3 gap-2">
-      {ORDER_STEPS.map((step, index) => {
-        const done = index <= current;
-        return (
-          <li key={step.key} className="flex flex-col items-center gap-1.5 text-center">
-            <span
-              className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold",
-                done ? "bg-burgundy text-cream" : "bg-sand text-muted",
-              )}
-            >
-              {done ? <Check className="h-3.5 w-3.5" /> : index + 1}
-            </span>
-            <span className={cn("text-[11px] font-medium", done ? "text-burgundy" : "text-muted")}>
-              {step.label}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 export default function AccountPage() {
   const { items: favorites, removeFavorite } = useFavorites();
@@ -93,18 +50,29 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [redirectLogin, setRedirectLogin] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [verifyMessage, setVerifyMessage] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const meResponse = await fetch("/api/customer/me");
+        const meResponse = await fetchCustomerMe();
         if (!meResponse.ok) {
           setRedirectLogin(true);
           return;
         }
-        const meData = await meResponse.json();
-        setCustomer(meData.customer);
-        setIsAdmin(Boolean(meData.isAdmin));
+        const nextCustomer = meResponse.data?.customer;
+        setCustomer(
+          nextCustomer?.id && nextCustomer.name && nextCustomer.email
+            ? {
+                id: nextCustomer.id,
+                name: nextCustomer.name,
+                email: nextCustomer.email,
+                emailVerified: nextCustomer.emailVerified,
+              }
+            : null,
+        );
+        setIsAdmin(Boolean(meResponse.data?.isAdmin));
 
         const ordersResponse = await fetch("/api/customer/orders");
         if (ordersResponse.ok) {
@@ -124,6 +92,31 @@ export default function AccountPage() {
       window.location.assign("/login");
     }
   }, [redirectLogin]);
+
+  const resendVerification = async () => {
+    setResending(true);
+    setVerifyMessage(null);
+    try {
+      const response = await fetch("/api/customer/resend-verification", {
+        method: "POST",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Não foi possível reenviar o e-mail.");
+      }
+      setVerifyMessage(
+        data.alreadyVerified
+          ? "Seu e-mail já está confirmado."
+          : "Enviamos um novo link de confirmação. Confira sua caixa de entrada.",
+      );
+    } catch (error) {
+      setVerifyMessage(
+        error instanceof Error ? error.message : "Não foi possível reenviar o e-mail.",
+      );
+    } finally {
+      setResending(false);
+    }
+  };
 
   const logout = async () => {
     await Promise.all([
@@ -159,6 +152,24 @@ export default function AccountPage() {
               <p className="text-sm text-ink/80">
                 Acompanhe pedidos, favoritos e continue comprando com a conta salva.
               </p>
+              {customer.emailVerified === false ? (
+                <div className="space-y-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
+                  <p>
+                    Confirme seu e-mail para ver e cancelar pedidos feitos sem login.
+                    Enquanto isso, só aparecem compras feitas já logada nesta conta.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={resendVerification}
+                    disabled={resending}
+                  >
+                    {resending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Reenviar confirmação
+                  </Button>
+                  {verifyMessage ? <p>{verifyMessage}</p> : null}
+                </div>
+              ) : null}
               <div className="flex flex-wrap gap-3">
                 {isAdmin ? (
                   <Button href="/admin">
@@ -200,10 +211,17 @@ export default function AccountPage() {
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="font-semibold text-burgundy">Pedido #{order.id}</p>
+                            <Link
+                              href={`/conta/pedidos/${order.id}`}
+                              className="font-semibold text-burgundy hover:underline"
+                            >
+                              Pedido #{order.id}
+                            </Link>
                             <p className="text-xs text-muted">
                               {new Date(order.createdAt).toLocaleString("pt-BR")}
-                              {order.paymentMethod ? ` · ${order.paymentMethod}` : ""}
+                              {order.paymentMethod
+                                ? ` · ${paymentMethodLabel(order.paymentMethod)}`
+                                : ""}
                             </p>
                           </div>
                           <div className="text-right">
@@ -219,7 +237,7 @@ export default function AccountPage() {
                           </div>
                         </div>
 
-                        <OrderTimeline status={order.status} />
+                        <OrderTimeline status={order.status} variant="steps" />
 
                         {items.length ? (
                           <ul className="space-y-2">
@@ -248,6 +266,12 @@ export default function AccountPage() {
                             ))}
                           </ul>
                         ) : null}
+
+                        <div className="pt-1">
+                          <Button href={`/conta/pedidos/${order.id}`} variant="ghost">
+                            Ver detalhes
+                          </Button>
+                        </div>
                       </article>
                     );
                   })}

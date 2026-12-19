@@ -12,9 +12,11 @@ import {
   Store,
   Tags,
   PanelsTopLeft,
+  TicketPercent,
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -24,6 +26,7 @@ const links = [
   { href: "/admin/banners", label: "Banners", icon: PanelsTopLeft },
   { href: "/admin/fotos", label: "Fotos", icon: ImageIcon },
   { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag },
+  { href: "/admin/cupons", label: "Cupons", icon: TicketPercent },
 ];
 
 export function AdminShell({
@@ -49,9 +52,9 @@ export function AdminShell({
   return (
     <div className="flex min-h-dvh bg-canvas text-ink">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-cream lg:flex">
-        <div className="border-b border-line px-5 py-6">
-          <p className="font-serif text-3xl text-burgundy">biaflor</p>
-          <p className="text-xs uppercase tracking-[0.2em] text-muted">Painel Admin</p>
+        <div className="border-b border-line px-5 py-5">
+          <Logo />
+          <p className="mt-2 text-xs uppercase tracking-[0.2em] text-muted">Painel Admin</p>
         </div>
 
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-4">
@@ -99,8 +102,8 @@ export function AdminShell({
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col pb-20 lg:pb-0">
         <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-cream/95 px-4 py-3 backdrop-blur-md lg:hidden">
           <div>
-            <p className="font-serif text-xl text-burgundy">biaflor</p>
-            <p className="text-[10px] uppercase tracking-[0.18em] text-muted">
+            <Logo />
+            <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-muted">
               Painel
             </p>
           </div>
@@ -179,12 +182,12 @@ export function AdminShell({
         </main>
 
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-cream/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-          <ul className="grid grid-cols-6">
+          <ul className="flex gap-1 overflow-x-auto px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {links.map((link) => {
               const Icon = link.icon;
               const active = isActive(link.href);
               return (
-                <li key={link.href}>
+                <li key={link.href} className="min-w-[4.5rem] flex-1">
                   <Link
                     href={link.href}
                     className={cn(

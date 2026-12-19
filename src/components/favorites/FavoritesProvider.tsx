@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { fetchCustomerMe } from "@/lib/customer-me";
 
 export type FavoriteItem = {
   productId: string;
@@ -76,10 +77,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
       let nextCustomerId: string | null = null;
 
       try {
-        const me = await fetch("/api/customer/me");
+        const me = await fetchCustomerMe();
         if (me.ok) {
-          const meData = (await me.json()) as { customer?: { id?: string } };
-          nextCustomerId = meData.customer?.id ?? null;
+          nextCustomerId = me.data?.customer?.id ?? null;
           if (nextCustomerId) {
             const favResponse = await fetch("/api/customer/favorites");
             if (favResponse.ok) {

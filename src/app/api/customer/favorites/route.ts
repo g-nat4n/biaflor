@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCustomerFavorites, saveCustomerFavorites } from "@/lib/cms";
 import { getCustomerSession } from "@/lib/customer-auth";
+import { rejectCrossOrigin } from "@/lib/security";
 
 export async function GET() {
   const session = await getCustomerSession();
@@ -12,6 +13,9 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const blocked = rejectCrossOrigin(request);
+  if (blocked) return blocked;
+
   const session = await getCustomerSession();
   if (!session) {
     return NextResponse.json(

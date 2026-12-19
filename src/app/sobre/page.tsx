@@ -19,25 +19,15 @@ export default function AboutPage() {
                 aria-hidden
                 className="floral-bg pointer-events-none absolute inset-0 opacity-60"
               />
-              <div className="relative flex flex-col items-center gap-5 text-center">
-                <div className="relative h-44 w-44 overflow-hidden rounded-full border border-line bg-cream shadow-[var(--shadow-soft)] sm:h-56 sm:w-56">
-                  <Image
-                    src="/brand/logo-instagram.jpg"
-                    alt="Logo Bia Flor Moda Íntima"
-                    fill
-                    priority
-                    sizes="(max-width: 640px) 176px, 224px"
-                    className="object-cover"
-                  />
-                </div>
-                <div>
-                  <p className="font-serif text-3xl text-burgundy sm:text-4xl">
-                    bia<span className="text-rose">flor</span>
-                  </p>
-                  <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-muted">
-                    Moda Íntima
-                  </p>
-                </div>
+              <div className="relative w-full max-w-sm">
+                <Image
+                  src="/brand/logo-biaflor.png"
+                  alt="Logo Bia Flor Pijamas"
+                  width={612}
+                  height={236}
+                  priority
+                  className="h-auto w-full object-contain"
+                />
               </div>
             </div>
 

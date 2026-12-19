@@ -49,6 +49,10 @@ export default function LoginPage() {
       window.dispatchEvent(new Event("biaflor:auth"));
       const redirect =
         typeof data.redirect === "string" ? data.redirect : "/conta";
+      if (mode === "register") {
+        window.location.assign("/conta");
+        return;
+      }
       if (data.role === "admin") {
         window.location.assign(redirect);
         return;
@@ -73,7 +77,7 @@ export default function LoginPage() {
             <p className="text-sm text-muted">
               {mode === "login"
                 ? "Acesse sua conta para acompanhar pedidos e favoritos."
-                : "Cadastre-se para uma experiência ainda mais especial."}
+                : "Cadastre-se e confirme o e-mail para ver pedidos feitos sem login."}
             </p>
           </div>
 

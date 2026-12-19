@@ -1,13 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { AUTH_COOKIE } from "@/lib/auth-constants";
+import { getJwtSecretBytes, jwtVerifyOptions } from "@/lib/jwt";
 
 async function isValidAdminToken(token: string) {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) return false;
   try {
-    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret));
-    return payload.role === "admin";
+    const { payload } = await jwtVerify(
+      token,
+      getJwtSecretBytes(),
+      jwtVerifyOptions,
+    );
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
+    return (
+      payload.role === "admin" &&
+      typeof payload.email === "string" &&
+      typeof payload.exp === "number" &&
+      Boolean(adminEmail) &&
+      payload.email.toLowerCase() === adminEmail
+    );
   } catch {
     return false;
   }

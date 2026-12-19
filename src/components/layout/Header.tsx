@@ -12,6 +12,7 @@ import {
   CategoriesMobileList,
 } from "@/components/layout/CategoryFloatingNav";
 import { FREE_SHIPPING_FROM, NAV_LINKS } from "@/lib/constants";
+import { fetchCustomerMe } from "@/lib/customer-me";
 import { formatPrice } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -53,16 +54,13 @@ export function Header() {
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch("/api/customer/me");
+        const response = await fetchCustomerMe();
         if (!response.ok) return;
-        const data = (await response.json()) as {
-          customer?: { name?: string };
-        };
         if (cancelled) return;
         setAccountHref("/conta");
         setAccountLabel(
-          data.customer?.name
-            ? `Olá, ${data.customer.name.split(" ")[0]}`
+          response.data?.customer?.name
+            ? `Olá, ${response.data.customer.name.split(" ")[0]}`
             : "Minha Conta",
         );
       } catch {
@@ -85,7 +83,7 @@ export function Header() {
       </div>
 
       <div className="relative border-b border-line/70 bg-cream/95 backdrop-blur-md">
-        <div className="container-main grid h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:h-[4.5rem] lg:grid-cols-[auto_1fr_auto] lg:gap-4">
+        <div className="container-main grid h-[4.5rem] grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 lg:h-20 lg:grid-cols-[auto_1fr_auto] lg:gap-4">
           <button
             type="button"
             className="justify-self-start rounded-full p-2 text-burgundy lg:hidden"

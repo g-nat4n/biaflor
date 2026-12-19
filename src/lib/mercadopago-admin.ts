@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { PaymentRefund } from "mercadopago";
 import { getMercadoPagoClient, getPaymentClient } from "@/lib/mercadopago";
+import { safeEqual } from "@/lib/security";
 
 export function assertAdmin(request: Request) {
   const secret = process.env.MERCADOPAGO_ADMIN_SECRET;
@@ -15,7 +16,9 @@ export function assertAdmin(request: Request) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   const alt = request.headers.get("x-admin-secret") ?? "";
 
-  if (token !== secret && alt !== secret) {
+  const authorized =
+    (token && safeEqual(token, secret)) || (alt && safeEqual(alt, secret));
+  if (!authorized) {
     return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   }
 

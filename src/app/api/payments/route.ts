@@ -5,6 +5,10 @@ import {
   saveCustomerCart,
   validateCheckoutItems,
 } from "@/lib/cms";
+import {
+  incrementCouponUsage,
+  validateCouponForCheckout,
+} from "@/lib/coupons";
 import { getCustomerSession } from "@/lib/customer-auth";
 import {
   centsToAmount,
@@ -12,10 +16,19 @@ import {
   splitFullName,
 } from "@/lib/mercadopago";
 import {
+  cancelMercadoPagoOrder,
   createMercadoPagoOrder,
+  getMercadoPagoOrder,
+  mercadoPagoOrderAmountCents,
   summarizeOrder,
 } from "@/lib/mercadopago-orders";
 import { calculateShipping, onlyCepDigits } from "@/lib/shipping";
+import { friendlyPaymentError, paymentStatusReason } from "@/lib/payment-errors";
+import { clampText, enforceRateLimit, rejectCrossOrigin } from "@/lib/security";
+import {
+  checkoutCookieOptions,
+  signCheckoutToken,
+} from "@/lib/checkout-access";
 
 export const runtime = "nodejs";
 
@@ -33,6 +46,7 @@ type PaymentBody = {
   items: CartLine[];
   shippingCents?: number;
   shippingCep?: string;
+  couponCode?: string;
   payer: {
     name: string;
     email: string;
@@ -67,17 +81,26 @@ function mapLocalStatus(mpStatus?: string) {
 
 export async function POST(request: Request) {
   try {
+    const limited = enforceRateLimit(request, "payments-create", 10, 10 * 60 * 1000);
+    if (limited) return limited;
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
+
     const body = (await request.json()) as PaymentBody;
 
     if (!body?.items?.length) {
       return NextResponse.json({ error: "Carrinho vazio." }, { status: 400 });
     }
-    if (!body.payer?.name?.trim() || !body.payer?.email?.trim() || !body.payer?.cpf) {
+    const payerName = clampText(body.payer?.name ?? "", 80);
+    const payerEmail = clampText(body.payer?.email ?? "", 120);
+    if (!payerName || !payerEmail || !body.payer?.cpf) {
       return NextResponse.json(
         { error: "Informe nome, e-mail e CPF." },
         { status: 400 },
       );
     }
+    body.payer.name = payerName;
+    body.payer.email = payerEmail;
     if (!isValidEmail(body.payer.email)) {
       return NextResponse.json({ error: "E-mail inválido." }, { status: 400 });
     }
@@ -110,16 +133,39 @@ export async function POST(request: Request) {
     const shippingCep = onlyCepDigits(
       body.shippingCep || body.payer.address?.zipCode || "",
     );
-    let shippingCents = Math.max(0, Number(body.shippingCents ?? 0));
-    if (shippingCep.length === 8) {
-      try {
-        shippingCents = calculateShipping(shippingCep, subtotalCents).priceCents;
-      } catch {
-        // mantém frete enviado se CEP inválido no servidor
-      }
+    if (shippingCep.length !== 8) {
+      return NextResponse.json(
+        { error: "Informe um CEP válido para calcular o frete." },
+        { status: 400 },
+      );
     }
 
-    const totalCents = subtotalCents + shippingCents;
+    let shippingCents = 0;
+    try {
+      shippingCents = calculateShipping(shippingCep, subtotalCents).priceCents;
+    } catch {
+      return NextResponse.json(
+        { error: "CEP inválido. Confira o CEP de entrega." },
+        { status: 400 },
+      );
+    }
+
+    let discountCents = 0;
+    let couponCode: string | null = null;
+    const requestedCoupon = body.couponCode?.trim() ?? "";
+    if (requestedCoupon) {
+      const couponResult = await validateCouponForCheckout(
+        requestedCoupon,
+        subtotalCents,
+      );
+      if (!couponResult.ok) {
+        return NextResponse.json({ error: couponResult.error }, { status: 400 });
+      }
+      discountCents = couponResult.discountCents;
+      couponCode = couponResult.coupon.code;
+    }
+
+    const totalCents = Math.max(0, subtotalCents - discountCents) + shippingCents;
     if (totalCents < 100) {
       return NextResponse.json(
         { error: "Valor mínimo para pagamento é R$ 1,00." },
@@ -173,7 +219,10 @@ export async function POST(request: Request) {
         id: body.card.paymentMethodId,
         type: "credit_card",
         token: body.card.token,
-        installments: body.card.installments || 1,
+        installments: Math.min(
+          12,
+          Math.max(1, Math.floor(Number(body.card.installments) || 1)),
+        ),
       };
     } else {
       return NextResponse.json({ error: "Método inválido." }, { status: 400 });
@@ -220,10 +269,27 @@ export async function POST(request: Request) {
     };
 
     const order = await createMercadoPagoOrder(orderBody);
+    let chargedCents = mercadoPagoOrderAmountCents(order);
+    if (chargedCents == null) {
+      const fresh = await getMercadoPagoOrder(order.id);
+      chargedCents = mercadoPagoOrderAmountCents(fresh);
+    }
+    if (chargedCents !== totalCents) {
+      try {
+        await cancelMercadoPagoOrder(order.id);
+      } catch (cancelError) {
+        console.error("[payments] amount mismatch cancel", cancelError);
+      }
+      return NextResponse.json(
+        { error: "O valor do pagamento não confere. Tente de novo." },
+        { status: 409 },
+      );
+    }
+
     const summary = summarizeOrder(order);
     const localStatus = mapLocalStatus(summary.status);
 
-    await createStoreOrder({
+    const createdOrder = await createStoreOrder({
       id: localOrderId,
       status: localStatus === "paid" ? "pending" : localStatus,
       customerId: session?.id ?? null,
@@ -233,6 +299,8 @@ export async function POST(request: Request) {
       shippingCents,
       shippingCep: shippingCep.length === 8 ? shippingCep : null,
       subtotalCents,
+      discountCents,
+      couponCode,
       totalCents,
       paymentMethod: body.method,
       paymentId: String(summary.id),
@@ -240,8 +308,25 @@ export async function POST(request: Request) {
       notes: `MP status: ${summary.status ?? "n/a"} · ${summary.statusDetail ?? ""}`.trim(),
     });
 
+    if (couponCode && localStatus !== "cancelled") {
+      try {
+        await incrementCouponUsage(couponCode);
+      } catch (couponError) {
+        console.error("[payments] coupon usage", couponError);
+      }
+    }
+
     if (localStatus === "paid") {
+      // E-mail de pagamento confirmado sai de markOrderPaid.
       await markOrderPaid(localOrderId);
+    } else if (createdOrder) {
+      // Pix/boleto: confirma recebimento do pedido e aguarda pagamento.
+      try {
+        const { sendOrderReceivedEmail } = await import("@/lib/order-email");
+        await sendOrderReceivedEmail(createdOrder);
+      } catch (mailError) {
+        console.error("[payments] order email", mailError);
+      }
     }
 
     if (session?.id) {
@@ -252,10 +337,26 @@ export async function POST(request: Request) {
       }
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ...summary,
+      statusDetail: summary.statusDetail,
+      reason: paymentStatusReason(summary.statusDetail),
       localOrderId,
+      discountCents,
+      couponCode,
+      totalCents,
+      subtotalCents,
+      shippingCents,
     });
+    response.cookies.set(
+      checkoutCookieOptions(
+        await signCheckoutToken({
+          paymentId: String(summary.id),
+          orderId: localOrderId,
+        }),
+      ),
+    );
+    return response;
   } catch (error) {
     console.error("[payments]", error);
     const apiMessage =
@@ -268,20 +369,15 @@ export async function POST(request: Request) {
       apiMessage.toLowerCase().includes("unauthorized use of live");
     const unprocessable = apiMessage.toLowerCase().includes("unprocessable");
 
-    const friendly = apiMessage.includes("MERCADOPAGO_ACCESS_TOKEN")
-      ? "Pagamento ainda não configurado. Adicione as credenciais do Mercado Pago no .env."
-      : liveBlocked
-        ? "Credenciais inválidas para cobrança. Use as chaves de Teste da aplicação Checkout Transparente."
-        : unprocessable && process.env.NODE_ENV !== "production"
-          ? "Cartão de teste não aceito pela API Orders. Use Mastercard 5474 9254 3267 0366 ou Visa 4235 6477 2802 5682 (11/2030, CVV 123, nome APRO)."
-          : process.env.NODE_ENV !== "production"
-            ? `Falha ao criar pagamento: ${apiMessage}`
-            : "Falha ao criar pagamento. Verifique os dados e tente novamente.";
+    const friendly =
+      process.env.NODE_ENV !== "production" && unprocessable
+        ? "Cartão de teste não aceito. Use Mastercard 5474 9254 3267 0366 ou Visa 4235 6477 2802 5682 (11/2030, CVV 123, nome APRO)."
+        : friendlyPaymentError(apiMessage);
 
     return NextResponse.json(
       {
         error: friendly,
-        detail: apiMessage,
+        reason: friendly,
       },
       { status: liveBlocked ? 401 : 500 },
     );

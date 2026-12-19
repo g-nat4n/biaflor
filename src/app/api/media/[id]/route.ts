@@ -10,7 +10,12 @@ export async function GET(_request: Request, { params }: Params) {
     const { id } = await params;
     const media = await getMediaFile(id);
     if (!media?.data_base64) {
-      if (media?.url && !media.url.startsWith("/api/media/")) {
+      if (
+        media?.url &&
+        media.url.startsWith("/") &&
+        !media.url.startsWith("//") &&
+        !media.url.startsWith("/api/media/")
+      ) {
         return NextResponse.redirect(new URL(media.url, _request.url));
       }
       return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });

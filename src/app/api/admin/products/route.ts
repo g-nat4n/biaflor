@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
+import { rejectCrossOrigin } from "@/lib/security";
 import { deleteProduct, listProducts, seedCmsIfEmpty, upsertProduct } from "@/lib/cms";
 import type { Product } from "@/types";
 
@@ -18,6 +19,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const product = (await request.json()) as Product;
     if (!product?.id || !product.slug || !product.name) {
@@ -36,6 +39,8 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const { searchParams } = new URL(request.url);
     const id = searchParams.get("id");

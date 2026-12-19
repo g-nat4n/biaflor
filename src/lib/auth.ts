@@ -2,6 +2,8 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { AUTH_COOKIE } from "@/lib/auth-constants";
+import { ADMIN_TOKEN_TTL, getJwtSecretBytes, jwtVerifyOptions } from "@/lib/jwt";
+import { safeEqual } from "@/lib/security";
 
 export { AUTH_COOKIE };
 
@@ -12,22 +14,21 @@ export type AdminTokenPayload = {
 };
 
 function getJwtSecret() {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    throw new Error("JWT_SECRET não configurado.");
-  }
-  return new TextEncoder().encode(secret);
+  return getJwtSecretBytes();
 }
 
 export function getAdminCredentials() {
-  const email = process.env.ADMIN_EMAIL ?? "admin@biaflor.com.br";
-  const password = process.env.ADMIN_PASSWORD ?? "Biaflor@2026";
+  const email = process.env.ADMIN_EMAIL?.trim() ?? "";
+  const password = process.env.ADMIN_PASSWORD ?? "";
   return { email, password };
 }
 
 export async function verifyAdminPassword(email: string, password: string) {
   const creds = getAdminCredentials();
-  if (email.trim().toLowerCase() !== creds.email.toLowerCase()) {
+  if (!creds.email || !email || !password || password.length > 72) {
+    return false;
+  }
+  if (!safeEqual(email.trim().toLowerCase(), creds.email.toLowerCase())) {
     return false;
   }
 
@@ -36,7 +37,8 @@ export async function verifyAdminPassword(email: string, password: string) {
     return bcrypt.compare(password, hash);
   }
 
-  return password === creds.password;
+  if (!creds.password) return false;
+  return safeEqual(password, creds.password);
 }
 
 export async function signAdminToken(email: string) {
@@ -44,14 +46,18 @@ export async function signAdminToken(email: string) {
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(email)
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(ADMIN_TOKEN_TTL)
     .sign(getJwtSecret());
 }
 
 export async function verifyAdminToken(token: string) {
   try {
-    const { payload } = await jwtVerify(token, getJwtSecret());
-    if (payload.role !== "admin" || typeof payload.email !== "string") {
+    const { payload } = await jwtVerify(token, getJwtSecret(), jwtVerifyOptions);
+    if (
+      payload.role !== "admin" ||
+      typeof payload.email !== "string" ||
+      typeof payload.exp !== "number"
+    ) {
       return null;
     }
     return {
@@ -68,7 +74,14 @@ export async function getAdminSession() {
   const jar = await cookies();
   const token = jar.get(AUTH_COOKIE)?.value;
   if (!token) return null;
-  return verifyAdminToken(token);
+  const session = await verifyAdminToken(token);
+  if (!session) return null;
+
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
+  if (!adminEmail || session.email.toLowerCase() !== adminEmail) {
+    return null;
+  }
+  return session;
 }
 
 export async function requireAdminApi() {

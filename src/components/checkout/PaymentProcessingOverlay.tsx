@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Lock } from "lucide-react";
@@ -54,7 +55,13 @@ export function PaymentProcessingOverlay({
           </span>
         </div>
 
-        <p className="font-script text-3xl text-burgundy">biaflor</p>
+        <Image
+          src="/brand/logo-biaflor.png"
+          alt="Bia Flor Pijamas"
+          width={612}
+          height={236}
+          className="mx-auto h-12 w-auto object-contain"
+        />
         <h2 className="mt-2 text-lg font-semibold text-ink">Processando pagamento</h2>
         <p className="mt-2 text-sm text-muted">
           Confirmando {METHOD_LABEL[method]} de {amountLabel}

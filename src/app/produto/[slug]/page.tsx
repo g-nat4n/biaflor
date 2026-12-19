@@ -2,15 +2,15 @@ import { notFound } from "next/navigation";
 import { StoreShell } from "@/components/layout/StoreShell";
 import { ProductCarousel } from "@/components/product/ProductCarousel";
 import { ProductDetails } from "@/components/product/ProductDetails";
+import { listProducts } from "@/lib/cms";
 import {
-  getProductBySlug,
-  getRelatedProducts,
-  listProducts,
-} from "@/lib/cms";
+  getStoreProductBySlug,
+  getStoreRelatedProducts,
+} from "@/lib/store-catalog";
 
 type Params = Promise<{ slug: string }>;
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   try {
@@ -23,7 +23,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getStoreProductBySlug(slug);
   if (!product) return { title: "Produto" };
   return {
     title: product.name,
@@ -33,10 +33,10 @@ export async function generateMetadata({ params }: { params: Params }) {
 
 export default async function ProductPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getStoreProductBySlug(slug);
   if (!product) notFound();
 
-  const related = await getRelatedProducts(product.slug, product.category, 8);
+  const related = await getStoreRelatedProducts(product.slug, product.category, 8);
 
   return (
     <StoreShell>

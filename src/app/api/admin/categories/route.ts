@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
+import { rejectCrossOrigin } from "@/lib/security";
 import { deleteCategory, listCategories, seedCmsIfEmpty, upsertCategory } from "@/lib/cms";
 import type { Category } from "@/types";
 
@@ -18,6 +19,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const category = (await request.json()) as Category;
     if (!category?.slug || !category.name) {
@@ -35,6 +38,8 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const slug = new URL(request.url).searchParams.get("slug");
     if (!slug) return NextResponse.json({ error: "Slug obrigatório." }, { status: 400 });

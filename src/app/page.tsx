@@ -9,15 +9,17 @@ import { TrustBar } from "@/components/home/TrustBar";
 import { StoreShell } from "@/components/layout/StoreShell";
 import { instagramPosts } from "@/data/products";
 import {
-  getCollectionProducts,
-  getFeaturedProducts,
-} from "@/lib/cms";
+  getStoreCollectionProducts,
+  getStoreFeaturedProducts,
+} from "@/lib/store-catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function HomePage() {
-  const featured = await getFeaturedProducts(8);
-  const collection = await getCollectionProducts(8);
+  const [featured, collection] = await Promise.all([
+    getStoreFeaturedProducts(8),
+    getStoreCollectionProducts(8),
+  ]);
 
   return (
     <StoreShell>

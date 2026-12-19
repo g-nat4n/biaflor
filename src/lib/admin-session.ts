@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AUTH_COOKIE, signAdminToken } from "@/lib/auth";
+import { ADMIN_COOKIE_MAX_AGE } from "@/lib/jwt";
 import {
   customerCookieOptions,
   ensureCustomerForAdmin,
@@ -37,7 +38,7 @@ export async function createAdminStoreLoginResponse(
 
   response.cookies.set(AUTH_COOKIE, adminToken, {
     ...cookieBase,
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: ADMIN_COOKIE_MAX_AGE,
   });
   response.cookies.set(customerCookieOptions(customerToken));
 

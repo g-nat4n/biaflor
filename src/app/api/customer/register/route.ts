@@ -3,11 +3,22 @@ import {
   createCustomer,
   customerCookieOptions,
   findCustomerByEmail,
+  issueEmailVerification,
   signCustomerToken,
 } from "@/lib/customer-auth";
+import { clampText, enforceRateLimit, rejectCrossOrigin } from "@/lib/security";
+
+function isValidEmail(email: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
 
 export async function POST(request: Request) {
   try {
+    const limited = enforceRateLimit(request, "customer-register", 5, 15 * 60 * 1000);
+    if (limited) return limited;
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
+
     const body = (await request.json()) as {
       name?: string;
       email?: string;
@@ -15,8 +26,8 @@ export async function POST(request: Request) {
       confirmPassword?: string;
     };
 
-    const name = body.name?.trim() ?? "";
-    const email = body.email?.trim() ?? "";
+    const name = clampText(body.name ?? "", 80);
+    const email = clampText(body.email ?? "", 120).toLowerCase();
     const password = body.password ?? "";
     const confirmPassword = body.confirmPassword ?? "";
 
@@ -24,9 +35,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Preencha nome, e-mail e senha." }, { status: 400 });
     }
 
-    if (password.length < 6) {
+    if (!isValidEmail(email)) {
+      return NextResponse.json({ error: "E-mail inválido." }, { status: 400 });
+    }
+
+    if (password.length < 8 || password.length > 72) {
       return NextResponse.json(
-        { error: "A senha deve ter pelo menos 6 caracteres." },
+        { error: "A senha deve ter entre 8 e 72 caracteres." },
         { status: 400 },
       );
     }
@@ -41,10 +56,20 @@ export async function POST(request: Request) {
     }
 
     const customer = await createCustomer({ name, email, password });
+    try {
+      await issueEmailVerification(customer);
+    } catch (error) {
+      console.error("[customer/register] verification mail", error);
+    }
     const token = await signCustomerToken(customer);
     const response = NextResponse.json({
       ok: true,
-      customer: { id: customer.id, name: customer.name, email: customer.email },
+      customer: {
+        id: customer.id,
+        name: customer.name,
+        email: customer.email,
+        emailVerified: false,
+      },
     });
     response.cookies.set(customerCookieOptions(token));
     return response;

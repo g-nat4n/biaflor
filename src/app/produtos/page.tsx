@@ -1,8 +1,8 @@
 import { StoreShell } from "@/components/layout/StoreShell";
-import { ProductCard } from "@/components/product/ProductCard";
+import { ProductCatalogGrid } from "@/components/product/ProductCatalogGrid";
 import { ProductFilters } from "@/components/product/ProductFilters";
-import { listProducts } from "@/lib/cms";
 import { filterProducts } from "@/lib/product-filters";
+import { getStoreProducts } from "@/lib/store-catalog";
 
 type SearchParams = Promise<{
   q?: string;
@@ -12,7 +12,7 @@ type SearchParams = Promise<{
   preco?: string;
 }>;
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export const metadata = {
   title: "Produtos",
@@ -25,7 +25,7 @@ export default async function ProductsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const products = await listProducts();
+  const products = await getStoreProducts();
   const filtered = filterProducts(products, params);
 
   return (
@@ -38,7 +38,7 @@ export default async function ProductsPage({
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
+        <div className="grid gap-8 lg:grid-cols-[260px_1fr] lg:items-start">
           <ProductFilters
             basePath="/produtos"
             current={params}
@@ -57,11 +57,10 @@ export default async function ProductsPage({
                 Nenhum produto encontrado com esses filtros.
               </p>
             ) : (
-              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {filtered.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
+              <ProductCatalogGrid
+                key={filtered.map((product) => product.id).join(",")}
+                products={filtered}
+              />
             )}
           </div>
         </div>

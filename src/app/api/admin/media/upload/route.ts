@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/auth";
+import { rejectCrossOrigin } from "@/lib/security";
 import { addUploadedMedia } from "@/lib/cms";
 import { readImageUpload } from "@/lib/uploads";
 
@@ -7,6 +8,8 @@ export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
+    const blocked = rejectCrossOrigin(request);
+    if (blocked) return blocked;
     await requireAdminApi();
     const form = await request.formData();
     const alt = String(form.get("alt") ?? "").trim();

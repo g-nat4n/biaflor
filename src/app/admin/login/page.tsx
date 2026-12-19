@@ -6,7 +6,7 @@ import { Eye, EyeOff, Loader2, Lock } from "lucide-react";
 
 function LoginForm() {
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState("admin@biaflor.com.br");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,9 +27,11 @@ function LoginForm() {
       window.dispatchEvent(new Event("biaflor:auth"));
       // Após login admin, vai para a conta da loja (pedidos + botão do painel).
       const next = searchParams.get("next");
-      window.location.assign(
-        next && next.startsWith("/admin") ? next : "/conta",
-      );
+      const safeNext =
+        next && next.startsWith("/admin") && !next.startsWith("//") && !next.includes("\\")
+          ? next
+          : "/conta";
+      window.location.assign(safeNext);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao entrar.");
       setLoading(false);
@@ -92,12 +94,6 @@ function LoginForm() {
         Entrar
       </button>
 
-      {process.env.NODE_ENV !== "production" ? (
-        <p className="text-center text-[11px] leading-relaxed text-muted">
-          Local: <span className="font-mono text-ink">admin@biaflor.com.br</span> · senha{" "}
-          <span className="font-mono text-ink">Biaflor@2026</span>
-        </p>
-      ) : null}
     </form>
   );
 }

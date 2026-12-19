@@ -7,7 +7,15 @@ import { Barcode, CheckCircle2, Copy, CreditCard, Loader2, QrCode } from "lucide
 import type { CartItem } from "@/components/cart/CartProvider";
 import { PaymentProcessingOverlay } from "@/components/checkout/PaymentProcessingOverlay";
 import { Button } from "@/components/ui/Button";
-import { formatPrice } from "@/lib/format";
+import {
+  formatCardNumber,
+  formatCpf,
+  formatPhone,
+  formatPrice,
+  onlyDigits,
+} from "@/lib/format";
+import { fetchCustomerMe } from "@/lib/customer-me";
+import { friendlyPaymentError, paymentStatusReason } from "@/lib/payment-errors";
 import { onlyCepDigits } from "@/lib/shipping";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +26,7 @@ type PaymentResult = {
   localOrderId?: string;
   status?: string;
   statusDetail?: string;
+  reason?: string | null;
   pix?: {
     qrCode?: string | null;
     qrCodeBase64?: string | null;
@@ -35,6 +44,8 @@ export type PaidReceipt = {
   items: CartItem[];
   subtotalCents: number;
   shippingCents: number;
+  discountCents?: number;
+  couponCode?: string | null;
   totalCents: number;
 };
 
@@ -43,6 +54,8 @@ type MercadoPagoCheckoutProps = {
   subtotalCents: number;
   shippingCents?: number;
   shippingCep?: string;
+  discountCents?: number;
+  couponCode?: string | null;
   onPaid: (receipt: PaidReceipt) => void;
 };
 
@@ -180,6 +193,8 @@ export function MercadoPagoCheckout({
   subtotalCents,
   shippingCents = 0,
   shippingCep = "",
+  discountCents = 0,
+  couponCode = null,
   onPaid,
 }: MercadoPagoCheckoutProps) {
   const [sdkReady, setSdkReady] = useState(false);
@@ -227,14 +242,11 @@ export function MercadoPagoCheckout({
     let cancelled = false;
     (async () => {
       try {
-        const response = await fetch("/api/customer/me");
+        const response = await fetchCustomerMe();
         if (!response.ok) return;
-        const data = (await response.json()) as {
-          customer?: { name?: string; email?: string };
-        };
-        if (cancelled || !data.customer) return;
-        setName((current) => current || data.customer?.name || "");
-        setEmail((current) => current || data.customer?.email || "");
+        if (cancelled || !response.data?.customer) return;
+        setName((current) => current || response.data?.customer?.name || "");
+        setEmail((current) => current || response.data?.customer?.email || "");
       } catch {
         // ignore
       }
@@ -244,7 +256,9 @@ export function MercadoPagoCheckout({
     };
   }, []);
 
-  const totalCents = subtotalCents + Math.max(0, shippingCents);
+  const safeDiscount = Math.max(0, Math.min(subtotalCents, Math.floor(discountCents)));
+  const totalCents =
+    Math.max(0, subtotalCents - safeDiscount) + Math.max(0, shippingCents);
 
   const amountLabel = useMemo(() => formatPrice(totalCents), [totalCents]);
   const amountString = useMemo(
@@ -361,7 +375,10 @@ export function MercadoPagoCheckout({
             items: snapshot,
             subtotalCents,
             shippingCents,
-            totalCents: subtotalCents + shippingCents,
+            discountCents: safeDiscount,
+            couponCode,
+            totalCents:
+              Math.max(0, subtotalCents - safeDiscount) + shippingCents,
           });
           window.clearInterval(timer);
         }
@@ -395,6 +412,9 @@ export function MercadoPagoCheckout({
     setLoading(true);
 
     try {
+      if (!shippingCep || shippingCep.replace(/\D/g, "").length !== 8) {
+        throw new Error("Calcule o frete com um CEP válido antes de pagar.");
+      }
       if (!configured) {
         throw new Error(
           "Credenciais do Mercado Pago não configuradas. Preencha NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY e MERCADOPAGO_ACCESS_TOKEN.",
@@ -474,6 +494,7 @@ export function MercadoPagoCheckout({
           method,
           shippingCents,
           shippingCep: shippingCep || onlyCepDigits(zipCode) || undefined,
+          couponCode: couponCode || undefined,
           items: items.map((item) => ({
             productId: item.productId,
             name: item.name,
@@ -506,11 +527,18 @@ export function MercadoPagoCheckout({
 
       const data = await response.json();
       if (!response.ok) {
-        const msg = [data.error, data.detail].filter(Boolean).join(" — ");
-        throw new Error(msg || "Falha no pagamento.");
+        throw new Error(
+          friendlyPaymentError(data.reason || data.error || "Falha no pagamento."),
+        );
       }
 
-      const payment = data as PaymentResult;
+      const payment = data as PaymentResult & {
+        discountCents?: number;
+        couponCode?: string | null;
+        totalCents?: number;
+        subtotalCents?: number;
+        shippingCents?: number;
+      };
       setResult(payment);
 
       if (payment.status === "approved") {
@@ -520,13 +548,21 @@ export function MercadoPagoCheckout({
           orderId: String(payment.id),
           localOrderId: payment.localOrderId,
           items: snapshot,
-          subtotalCents,
-          shippingCents,
-          totalCents: subtotalCents + shippingCents,
+          subtotalCents: payment.subtotalCents ?? subtotalCents,
+          shippingCents: payment.shippingCents ?? shippingCents,
+          discountCents: payment.discountCents ?? safeDiscount,
+          couponCode: payment.couponCode ?? couponCode,
+          totalCents:
+            payment.totalCents ??
+            Math.max(0, subtotalCents - safeDiscount) + shippingCents,
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Erro ao pagar.");
+      setError(
+        friendlyPaymentError(
+          err instanceof Error ? err.message : "Erro ao pagar.",
+        ),
+      );
     } finally {
       setLoading(false);
     }
@@ -571,18 +607,17 @@ export function MercadoPagoCheckout({
               {approved
                 ? " · confirmado"
                 : rejected
-                  ? result.statusDetail
-                    ? ` · ${result.statusDetail}`
-                    : " · tente outro cartão ou o Pix"
+                  ? ` · ${
+                      result.reason ||
+                      paymentStatusReason(result.statusDetail) ||
+                      "tente outro cartão ou o Pix"
+                    }`
                   : pending && method === "pix"
                     ? " · aguardando você pagar o Pix"
                     : pending
                       ? " · aguardando confirmação"
                       : ""}
             </p>
-            {result.localOrderId && String(result.id) !== result.localOrderId ? (
-              <p className="mt-0.5 text-xs text-muted">Pagamento MP: {result.id}</p>
-            ) : null}
           </div>
         </div>
 
@@ -615,13 +650,20 @@ export function MercadoPagoCheckout({
         ) : null}
 
         {rejected ? (
-          <button
-            type="button"
-            onClick={() => setResult(null)}
-            className="btn-primary w-full"
-          >
-            Tentar novamente
-          </button>
+          <div className="space-y-3">
+            <p className="rounded-2xl bg-rose/10 px-4 py-3 text-sm text-burgundy">
+              {result.reason ||
+                paymentStatusReason(result.statusDetail) ||
+                "O pagamento não foi aprovado. Confira os dados, tente outro cartão ou use o Pix."}
+            </p>
+            <button
+              type="button"
+              onClick={() => setResult(null)}
+              className="btn-primary w-full"
+            >
+              Tentar novamente
+            </button>
+          </div>
         ) : null}
 
         {method === "pix" && result.pix?.qrCode ? (
@@ -789,19 +831,22 @@ export function MercadoPagoCheckout({
             <input
               required
               value={cpf}
-              onChange={(e) => setCpf(e.target.value)}
+              onChange={(e) => setCpf(formatCpf(e.target.value))}
               className={inputClass}
               placeholder="000.000.000-00"
               inputMode="numeric"
+              maxLength={14}
             />
           </label>
           <label className="block space-y-1.5 sm:col-span-2">
             <span className="text-sm font-medium text-burgundy">WhatsApp</span>
             <input
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(formatPhone(e.target.value))}
               className={inputClass}
               placeholder="(41) 99999-9999"
+              inputMode="tel"
+              maxLength={15}
             />
           </label>
         </div>
@@ -814,11 +859,12 @@ export function MercadoPagoCheckout({
               <input
                 required
                 value={cardNumber}
-                onChange={(e) => setCardNumber(e.target.value)}
+                onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
                 className={inputClass}
                 placeholder="4111 1111 1111 1111"
                 inputMode="numeric"
                 autoComplete="cc-number"
+                maxLength={19}
               />
             </label>
             <label className="block space-y-1.5">
@@ -838,7 +884,7 @@ export function MercadoPagoCheckout({
                 <input
                   required
                   value={expMonth}
-                  onChange={(e) => setExpMonth(e.target.value)}
+                  onChange={(e) => setExpMonth(onlyDigits(e.target.value).slice(0, 2))}
                   className={inputClass}
                   placeholder="MM"
                   maxLength={2}
@@ -851,7 +897,7 @@ export function MercadoPagoCheckout({
                 <input
                   required
                   value={expYear}
-                  onChange={(e) => setExpYear(e.target.value)}
+                  onChange={(e) => setExpYear(onlyDigits(e.target.value).slice(0, 4))}
                   className={inputClass}
                   placeholder="2030"
                   maxLength={4}
@@ -864,7 +910,7 @@ export function MercadoPagoCheckout({
                 <input
                   required
                   value={cvv}
-                  onChange={(e) => setCvv(e.target.value)}
+                  onChange={(e) => setCvv(onlyDigits(e.target.value).slice(0, 4))}
                   className={inputClass}
                   placeholder="123"
                   maxLength={4}

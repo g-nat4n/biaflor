@@ -27,16 +27,53 @@ export default function CheckoutPage() {
   const [cepInput, setCepInput] = useState("");
   const [shipping, setShipping] = useState<ShippingQuote | null>(null);
   const [shippingError, setShippingError] = useState<string | null>(null);
+  const [couponInput, setCouponInput] = useState("");
+  const [couponCode, setCouponCode] = useState<string | null>(null);
+  const [discountCents, setDiscountCents] = useState(0);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
 
   const paid = Boolean(receipt);
   const summaryItems = receipt?.items ?? items;
   const summarySubtotal = receipt?.subtotalCents ?? subtotalCents;
   const summaryShipping = receipt?.shippingCents ?? shipping?.priceCents ?? 0;
-  const summaryTotal = receipt?.totalCents ?? summarySubtotal + summaryShipping;
+  const summaryDiscount = receipt?.discountCents ?? discountCents;
+  const summaryTotal =
+    receipt?.totalCents ??
+    Math.max(0, summarySubtotal - summaryDiscount) + summaryShipping;
 
   const shippingCents = shipping?.priceCents ?? 0;
-  const totalCents = subtotalCents + shippingCents;
+  const totalCents =
+    Math.max(0, subtotalCents - discountCents) + shippingCents;
   const missingForFree = Math.max(0, FREE_SHIPPING_FROM - subtotalCents);
+
+  const applyCoupon = async () => {
+    setCouponError(null);
+    setCouponLoading(true);
+    try {
+      const response = await fetch("/api/cupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: couponInput,
+          subtotalCents,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setCouponCode(null);
+        setDiscountCents(0);
+        throw new Error(data.error || "Cupom inválido.");
+      }
+      setCouponCode(data.code);
+      setDiscountCents(Number(data.discountCents) || 0);
+      setCouponInput(data.code);
+    } catch (error) {
+      setCouponError(error instanceof Error ? error.message : "Cupom inválido.");
+    } finally {
+      setCouponLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (!shipping?.cep || paid) return;
@@ -107,6 +144,8 @@ export default function CheckoutPage() {
               subtotalCents={subtotalCents}
               shippingCents={shippingCents}
               shippingCep={shipping?.cep}
+              discountCents={discountCents}
+              couponCode={couponCode}
               onPaid={(paidReceipt) => {
                 setReceipt(paidReceipt);
                 clearCart();
@@ -242,6 +281,56 @@ export default function CheckoutPage() {
 
             {!paid ? (
               <div className="space-y-3 rounded-[1.25rem] border border-line bg-white p-4">
+                <div className="text-sm font-semibold text-burgundy">Cupom de desconto</div>
+                <div className="flex gap-2">
+                  <input
+                    value={couponInput}
+                    onChange={(event) => {
+                      setCouponInput(event.target.value.toUpperCase());
+                      setCouponError(null);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void applyCoupon();
+                      }
+                    }}
+                    placeholder="Ex: BIAFLOR10"
+                    className="w-full rounded-2xl border border-line bg-cream px-4 py-2.5 text-sm outline-none ring-burgundy/20 focus:ring-2"
+                  />
+                  <button
+                    type="button"
+                    disabled={couponLoading}
+                    onClick={() => void applyCoupon()}
+                    className="shrink-0 rounded-full bg-burgundy px-4 py-2.5 text-sm font-semibold text-cream transition hover:bg-burgundy-deep disabled:opacity-60"
+                  >
+                    {couponLoading ? "..." : "Aplicar"}
+                  </button>
+                </div>
+                {couponError ? (
+                  <p className="text-xs text-burgundy">{couponError}</p>
+                ) : null}
+                {couponCode && discountCents > 0 ? (
+                  <p className="text-xs text-emerald-700">
+                    Cupom {couponCode} aplicado: −{formatPrice(discountCents)}
+                    <button
+                      type="button"
+                      className="ml-2 underline"
+                      onClick={() => {
+                        setCouponCode(null);
+                        setDiscountCents(0);
+                        setCouponInput("");
+                      }}
+                    >
+                      Remover
+                    </button>
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {!paid ? (
+              <div className="space-y-3 rounded-[1.25rem] border border-line bg-white p-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-burgundy">
                   <Truck className="h-4 w-4" />
                   Calcular frete
@@ -301,6 +390,19 @@ export default function CheckoutPage() {
                 <span className="text-muted">Subtotal</span>
                 <span className="font-semibold">{formatPrice(summarySubtotal)}</span>
               </div>
+              {summaryDiscount > 0 ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">
+                    Desconto
+                    {receipt?.couponCode || couponCode
+                      ? ` (${receipt?.couponCode || couponCode})`
+                      : ""}
+                  </span>
+                  <span className="font-semibold text-emerald-700">
+                    −{formatPrice(summaryDiscount)}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between">
                 <span className="text-muted">Frete</span>
                 <span className="font-semibold">

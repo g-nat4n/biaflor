@@ -32,6 +32,9 @@ export const metadata: Metadata = {
     type: "website",
     siteName: APP_NAME,
   },
+  icons: {
+    icon: "/brand/favicon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
